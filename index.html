@@ -1085,7 +1085,7 @@
           <div class="filter-bar">
             <div class="search-box">
               <i class="fa-solid fa-magnifying-glass"></i>
-              <input type="text" id="logSearchInput" class="form-input" placeholder="選手名・スタッフ名・部位・メモで検索..." oninput="renderTreatmentLogs()">
+              <input type="text" id="logSearchInput" class="form-input" placeholder="選手名・部位・SOAP所見・施術内容・単語で検索 (スペース区切りで複数検索可)..." oninput="debouncedRenderTreatmentLogs()">
             </div>
 
             <div class="filter-group">
@@ -1297,13 +1297,19 @@
                     <div style="margin-top: 0.5rem; background: rgba(15,23,42,0.6); padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid rgba(52,211,153,0.35);">
                       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
                         <label style="font-size: 0.78rem; font-weight: 800; color: #34d399; margin: 0; display: flex; align-items: center; gap: 0.35rem;">
-                          <i class="fa-solid fa-camera"></i> 📷 添付画像・患部写真 (Googleドライブ共有URL または 画像ファイル名)
+                          <i class="fa-solid fa-camera"></i> 📷 添付画像・患部写真 (複数画像対応 / Googleドライブ共有URL または 画像ファイル名)
                         </label>
                         <span style="font-size: 0.7rem; color: #94a3b8;">スプレッドシートQ列(添付画像)またはO欄と自動連携</span>
                       </div>
-                      <input type="text" id="formSoapOImageUrl" class="form-input no-icon" placeholder="Googleドライブの共有リンク または 画像ファイル名 (例: JONA LOWE-Fibula Fracture.jpg)..." style="padding: 0.35rem 0.6rem; font-size: 0.8rem; height: 32px; width: 100%;">
-                      <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.3rem; line-height: 1.35;">
-                        ※ Googleドライブの共有リンク（アクセス権「リンクを知っている全員」）を貼ると直接プレビューできます。ファイル名のみを入力した場合でも、閲覧時にワンクリックでPCから画像を選択して表示できます。
+                      <textarea id="formSoapOImageUrl" class="form-textarea no-icon" placeholder="Googleドライブの共有リンク または 画像ファイル名...&#10;※複数の画像を共有する場合は、改行またはカンマ「,」区切りで複数入力できます。" style="padding: 0.35rem 0.6rem; font-size: 0.8rem; min-height: 48px; width: 100%; resize: vertical;"></textarea>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem; flex-wrap: wrap; gap: 0.4rem;">
+                        <span style="font-size: 0.7rem; color: #94a3b8; line-height: 1.35; flex: 1; min-width: 200px;">
+                          ※ 複数の写真もプレビュー画面で「◀」「▶」スライド切り替え（写真だけ）で直接確認できます。
+                        </span>
+                        <label class="btn-secondary" style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; font-size: 0.72rem; cursor: pointer; color: #34d399; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.12);">
+                          <i class="fa-solid fa-folder-open"></i> PCから複数写真を選択
+                          <input type="file" accept="image/*" multiple style="display: none;" onchange="handleMultipleLocalFilesSelect(this)">
+                        </label>
                       </div>
                     </div>
                   </div>
@@ -1681,20 +1687,45 @@
     </div>
   </div>
 
-  <!-- Image Viewer Modal (X-ray, MRI, Swelling Photos) -->
-  <div class="modal-backdrop" id="imagePreviewModal" style="z-index: 10005; background: rgba(0, 0, 0, 0.92);" onclick="closeImagePreviewModal()">
-    <div style="position: relative; max-width: 90vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center; justify-content: center;" onclick="event.stopPropagation()">
-      <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.75rem; color: #fff; background: rgba(15,23,42,0.8); border-radius: 6px 6px 0 0;">
-        <span id="imagePreviewTitle" style="font-size: 0.88rem; font-weight: 800; color: #38bdf8;">画像プレビュー</span>
-        <button type="button" onclick="closeImagePreviewModal()" style="background: transparent; border: none; color: #fff; font-size: 1.2rem; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+  <!-- Image Viewer Modal (X-ray, MRI, Swelling Photos - Multi-Image Slider) -->
+  <div class="modal-backdrop" id="imagePreviewModal" style="z-index: 10005; background: rgba(0, 0, 0, 0.94);" onclick="closeImagePreviewModal()">
+    <div style="position: relative; max-width: 92vw; width: 880px; max-height: 94vh; display: flex; flex-direction: column; align-items: center; justify-content: center;" onclick="event.stopPropagation()">
+      
+      <!-- Modal Top Bar -->
+      <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.9rem; color: #fff; background: rgba(15,23,42,0.92); border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.12); border-bottom: none; gap: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; overflow: hidden; flex: 1;">
+          <span id="imagePreviewTitle" style="font-size: 0.9rem; font-weight: 800; color: #38bdf8; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">画像プレビュー</span>
+          <span id="imagePreviewCounter" style="display: none; background: rgba(56,189,248,0.2); border: 1px solid rgba(56,189,248,0.45); color: #38bdf8; font-size: 0.74rem; font-weight: 800; padding: 2px 9px; border-radius: 12px; white-space: nowrap;">1 / 1</span>
+        </div>
+        <button type="button" onclick="closeImagePreviewModal()" style="background: transparent; border: none; color: #94a3b8; font-size: 1.3rem; cursor: pointer; padding: 0.2rem 0.5rem; transition: color 0.15s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#94a3b8'"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div style="background: #000; padding: 0.5rem; border-radius: 0 0 6px 6px; display: flex; justify-content: center; align-items: center; max-height: 80vh; overflow-y: auto; width: 100%;">
-        <img id="imagePreviewImg" src="" alt="画像プレビュー" style="max-width: 100%; max-height: 75vh; object-fit: contain; border-radius: 4px;">
-        <iframe id="imagePreviewIframe" src="" style="display: none; width: 85vw; max-width: 850px; height: 68vh; border: none; border-radius: 4px;" allow="autoplay"></iframe>
+
+      <!-- Main Display Container with Prev/Next Overlay Buttons -->
+      <div style="position: relative; background: #000; padding: 0.5rem; display: flex; justify-content: center; align-items: center; max-height: 70vh; min-height: 260px; width: 100%; overflow: hidden; border-left: 1px solid rgba(255,255,255,0.12); border-right: 1px solid rgba(255,255,255,0.12);">
+        
+        <!-- Prev Button (Left Chevron) -->
+        <button type="button" id="imagePreviewPrevBtn" onclick="navigateImagePreview(-1)" style="display: none; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); z-index: 10; background: rgba(15,23,42,0.85); border: 1px solid rgba(56,189,248,0.4); color: #38bdf8; width: 44px; height: 44px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.5); align-items: center; justify-content: center;" title="前の写真 (←キー)" onmouseover="this.style.transform='translateY(-50%) scale(1.08)'" onmouseout="this.style.transform='translateY(-50%) scale(1)'">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+
+        <!-- Main Photo Embed (Direct Photo Embed) -->
+        <img id="imagePreviewImg" src="" alt="患部写真プレビュー" style="max-width: 100%; max-height: 68vh; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 20px rgba(0,0,0,0.6);">
+        <iframe id="imagePreviewIframe" src="" style="display: none; width: 85vw; max-width: 850px; height: 65vh; border: none; border-radius: 4px;" allow="autoplay"></iframe>
         <div id="imagePreviewFileGuide" style="display: none; width: 100%; max-width: 580px; margin: 0 auto;"></div>
+
+        <!-- Next Button (Right Chevron) -->
+        <button type="button" id="imagePreviewNextBtn" onclick="navigateImagePreview(1)" style="display: none; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); z-index: 10; background: rgba(15,23,42,0.85); border: 1px solid rgba(56,189,248,0.4); color: #38bdf8; width: 44px; height: 44px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.5); align-items: center; justify-content: center;" title="次の写真 (→キー)" onmouseover="this.style.transform='translateY(-50%) scale(1.08)'" onmouseout="this.style.transform='translateY(-50%) scale(1)'">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
       </div>
-      <div style="margin-top: 0.5rem; text-align: center;">
-        <a id="imagePreviewExternalLink" href="#" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; font-size: 0.78rem; text-decoration: underline;">
+
+      <!-- Multiple Image Navigation Thumbnail / Pill Bar -->
+      <div id="imagePreviewThumbBar" style="display: none; width: 100%; background: rgba(15,23,42,0.95); padding: 0.45rem 0.75rem; gap: 0.45rem; justify-content: center; align-items: center; overflow-x: auto; border-left: 1px solid rgba(255,255,255,0.12); border-right: 1px solid rgba(255,255,255,0.12); border-top: 1px solid rgba(255,255,255,0.08);"></div>
+
+      <!-- Modal Bottom Bar (Filename / Direct Google Drive Link) -->
+      <div style="width: 100%; background: rgba(15,23,42,0.92); padding: 0.45rem 0.85rem; border-radius: 0 0 8px 8px; border: 1px solid rgba(255,255,255,0.12); border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <span id="imagePreviewFilenameSub" style="font-size: 0.74rem; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%;"></span>
+        <a id="imagePreviewExternalLink" href="#" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; font-size: 0.76rem; text-decoration: underline; margin-left: auto;">
           <i class="fa-solid fa-arrow-up-right-from-square"></i> 新しいタブでオリジナル画像を開く
         </a>
       </div>
@@ -3201,45 +3232,80 @@ function checkAndSendApprovalNotifications(ss) {
     }
 
     /* Clinical Image & File Attachment Helper Functions */
+    function extractImageRefs(text, existingUrl) {
+      const results = [];
+      const seen = new Set();
+
+      function addRef(url, filename) {
+        const u = (url || "").toString().trim();
+        const f = (filename || "").toString().trim();
+        const key = (u || f).toLowerCase();
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        results.push({ url: u, filename: f });
+      }
+
+      if (existingUrl) {
+        const rawItems = existingUrl.toString().split(/[\r\n,;]+/);
+        for (let item of rawItems) {
+          item = item.trim();
+          if (!item) continue;
+          const spaceUrls = item.match(/https?:\/\/[^\s\)\"\'\]]+/gi);
+          if (spaceUrls && spaceUrls.length > 1) {
+            for (const su of spaceUrls) {
+              addRef(su, "");
+            }
+            continue;
+          }
+          if (item.startsWith('http://') || item.startsWith('https://') || item.startsWith('data:image/')) {
+            addRef(item, "");
+          } else {
+            const cleanF = item.split(/[\/\\]/).pop().trim();
+            if (cleanF.match(/\.(jpe?g|png|gif|webp|bmp|heic|pdf)$/i)) {
+              addRef("", cleanF);
+            }
+          }
+        }
+      }
+
+      if (text) {
+        const tagMatches = text.matchAll(/\[(?:画像|添付画像|Image|File):\s*([^\]\r\n]+)\]/gi);
+        for (const m of tagMatches) {
+          const val = m[1].trim();
+          if (val.startsWith('http://') || val.startsWith('https://')) {
+            addRef(val, "");
+          } else {
+            const cleanF = val.split(/[\/\\]/).pop().trim();
+            if (cleanF.match(/\.(jpe?g|png|gif|webp|bmp|heic|pdf)$/i)) {
+              addRef("", cleanF);
+            }
+          }
+        }
+
+        const urlMatches = text.match(/https?:\/\/[^\s\)\"\'\]]+/gi) || [];
+        for (const u of urlMatches) {
+          if (u.match(/\.(jpe?g|png|gif|webp|bmp)/i) || u.includes('drive.google.com') || u.includes('lh3.googleusercontent.com') || u.includes('photos.app.goo.gl')) {
+            addRef(u, "");
+          }
+        }
+
+        const lines = text.split(/[\r\n]+/);
+        for (const line of lines) {
+          const cleanLine = line.trim();
+          if (!cleanLine) continue;
+          const fileM = cleanLine.match(/^([a-zA-Z0-9_\-\. ]+\.(?:jpe?g|png|gif|webp|bmp|heic|pdf))$/i);
+          if (fileM) {
+            addRef("", fileM[1].trim());
+          }
+        }
+      }
+
+      return results;
+    }
+
     function extractImageRef(text, existingUrl) {
-      let url = (existingUrl || "").toString().trim();
-      if (url) {
-        if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:image/')) {
-          return { url: url, filename: "" };
-        }
-        const cleanF = url.split(/[\/\\]/).pop().trim();
-        if (cleanF.match(/\.(jpe?g|png|gif|webp|bmp|heic|pdf)$/i)) {
-          return { url: "", filename: cleanF };
-        }
-      }
-
-      if (!text) return { url: "", filename: "" };
-
-      // 1. Check for explicit [画像: URL] or URL in text
-      const urlM = text.match(/\[(?:画像|Image):\s*(https?:\/\/[^\]\s]+)\]/i) || text.match(/https?:\/\/[^\s\)\"\'\]]+/i);
-      if (urlM) {
-        return { url: urlM[1] || urlM[0], filename: "" };
-      }
-
-      // 2. Check for explicit [画像: ファイル名]
-      const tagM = text.match(/\[(?:画像|添付画像|Image|File):\s*([^\]\r\n]+\.(?:jpe?g|png|gif|webp|bmp|heic|pdf))\]/i);
-      if (tagM) {
-        return { url: "", filename: tagM[1].trim() };
-      }
-
-      // 3. Check for standalone filename on its own line (strictly isolated to prevent eating Japanese clinical notes)
-      const lines = text.split(/[\r\n]+/);
-      for (let i = lines.length - 1; i >= 0; i--) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const lineM = line.match(/(?:^|[\s　])([a-zA-Z0-9_\-\. ]+\.(?:jpe?g|png|gif|webp|bmp|heic|pdf))$/i) ||
-                      line.match(/^([a-zA-Z0-9_\-\. ]+\.(?:jpe?g|png|gif|webp|bmp|heic|pdf))$/i);
-        if (lineM) {
-          return { url: "", filename: lineM[1].trim() };
-        }
-      }
-
-      return { url: "", filename: "" };
+      const refs = extractImageRefs(text, existingUrl);
+      return refs.length > 0 ? refs[0] : { url: "", filename: "" };
     }
 
     function cleanSoapOText(text) {
@@ -3292,8 +3358,8 @@ function checkAndSendApprovalNotifications(ss) {
         const isThisPlayer = targetKeys.some(k => (tName && (tName === k || tName.includes(k) || k.includes(tName))) || (tId && tId === k));
         if (!isThisPlayer) return false;
 
-        const imgRef = extractImageRef(t.soapO || "", t.imageUrl || t.imageName || "");
-        if (imgRef.url || imgRef.filename) return true;
+        const imgRefs = extractImageRefs(t.soapO || "", t.imageUrl || t.imageName || "");
+        if (imgRefs.length > 0) return true;
         return false;
       });
 
@@ -3444,10 +3510,9 @@ function checkAndSendApprovalNotifications(ss) {
         const part = getCanonicalBodyPart(t.primaryInjuredPart || t.injuredPart || "");
         const type = (t.treatmentType || "").trim();
 
-        // Check if there is an image URL or image file name
-        const imgRef = extractImageRef(sO, t.imageUrl || t.imageName || "");
-        const imgUrl = imgRef.url;
-        const imgName = imgRef.filename;
+        // Check if there are image URLs or image file names
+        const imgRefs = extractImageRefs(sO, t.imageUrl || t.imageName || "");
+        const imgCount = imgRefs.length;
         const cleanSO = cleanSoapOText(sO);
 
         const rawJsonEncPast = encodeURIComponent(JSON.stringify(t));
@@ -3478,62 +3543,67 @@ function checkAndSendApprovalNotifications(ss) {
               <span style="background: ${statusColor}22; color: ${statusColor}; border: 1px solid ${statusColor}55; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 0.72rem;">${t.playerStatus || 'Fit'}</span>
             </div>
 
-            ${imgUrl ? `
+            ${imgCount > 0 ? `
               <div style="margin-bottom: 0.6rem;">
-                <button type="button" class="btn-secondary" style="padding: 0.22rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(imgUrl)}', '${escapeHtmlStr(displayName)} 患部写真 (${t.date})')">
-                  <i class="fa-solid fa-camera"></i> 患部写真プレビュー
+                <button type="button" class="btn-secondary" style="padding: 0.22rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(pastKey)}', '${escapeHtmlStr(displayName)} 患部写真 (${t.date})')">
+                  <i class="fa-solid fa-camera"></i> 患部写真プレビュー${imgCount > 1 ? ` (${imgCount}枚)` : (imgRefs[0].filename && !imgRefs[0].url ? `: ${escapeHtmlStr(imgRefs[0].filename)}` : '')}
                 </button>
-              </div>` : (imgName ? `
-              <div style="margin-bottom: 0.6rem;">
-                <button type="button" class="btn-secondary" style="padding: 0.22rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(imgName)}', '${escapeHtmlStr(displayName)} 添付画像: ${escapeHtmlStr(imgName)} (${t.date})')">
-                  <i class="fa-solid fa-file-image"></i> 添付画像: ${escapeHtmlStr(imgName)}
-                </button>
-              </div>` : '')}
+              </div>` : ''}
 
             <div style="display: flex; flex-direction: column; gap: 0.45rem;">
               ${sS ? `
-                <div onclick="copyTextToField('formSoapS', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(sS)}" style="background: rgba(30,41,59,0.85); border: 1px solid rgba(96,165,250,0.4); border-radius: 6px; padding: 0.5rem 0.7rem; cursor: pointer;" title="クリックしてS欄へコピー">
+                <div style="background: rgba(30,41,59,0.85); border: 1px solid rgba(96,165,250,0.4); border-radius: 6px; padding: 0.5rem 0.7rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #60a5fa; font-weight: 800; margin-bottom: 0.2rem;">
                     <span><i class="fa-solid fa-align-left"></i> [S] Subjective (主訴)</span>
-                    <span style="background: #2563eb; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 800;"><i class="fa-solid fa-copy"></i> Sへコピー</span>
+                    <button type="button" onclick="copyTextToField('formSoapS', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(sS)}" style="background: #2563eb; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 800; border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 0.25rem;" onmouseover="this.style.background='#1d4ed8'; this.style.transform='scale(1.04)';" onmouseout="this.style.background='#2563eb'; this.style.transform='scale(1)';" title="クリックしてS欄へコピー">
+                      <i class="fa-solid fa-copy"></i> Sへコピー
+                    </button>
                   </div>
-                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45;">${escapeHtmlStr(sS)}</div>
+                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45; user-select: text;">${escapeHtmlStr(sS)}</div>
                 </div>` : ''}
 
               ${cleanSO ? `
-                <div onclick="copyTextToField('formSoapO', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(cleanSO)}" style="background: rgba(30,41,59,0.85); border: 1px solid rgba(52,211,153,0.4); border-radius: 6px; padding: 0.5rem 0.7rem; cursor: pointer;" title="クリックしてO欄へコピー">
+                <div style="background: rgba(30,41,59,0.85); border: 1px solid rgba(52,211,153,0.4); border-radius: 6px; padding: 0.5rem 0.7rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #34d399; font-weight: 800; margin-bottom: 0.2rem;">
                     <span><i class="fa-solid fa-stethoscope"></i> [O] Objective (所見)</span>
-                    <span style="background: #059669; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 800;"><i class="fa-solid fa-copy"></i> Oへコピー</span>
+                    <button type="button" onclick="copyTextToField('formSoapO', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(cleanSO)}" style="background: #059669; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 800; border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 0.25rem;" onmouseover="this.style.background='#047857'; this.style.transform='scale(1.04)';" onmouseout="this.style.background='#059669'; this.style.transform='scale(1)';" title="クリックしてO欄へコピー">
+                      <i class="fa-solid fa-copy"></i> Oへコピー
+                    </button>
                   </div>
-                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45;">${escapeHtmlStr(cleanSO)}</div>
+                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45; user-select: text;">${escapeHtmlStr(cleanSO)}</div>
                 </div>` : ''}
 
               ${sA ? `
-                <div onclick="copyTextToField('formSoapA', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(sA)}" style="background: rgba(30,41,59,0.85); border: 1px solid rgba(245,158,11,0.4); border-radius: 6px; padding: 0.5rem 0.7rem; cursor: pointer;" title="クリックしてA欄へコピー">
+                <div style="background: rgba(30,41,59,0.85); border: 1px solid rgba(245,158,11,0.4); border-radius: 6px; padding: 0.5rem 0.7rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #f59e0b; font-weight: 800; margin-bottom: 0.2rem;">
                     <span><i class="fa-solid fa-user-doctor"></i> [A] Assessment (評価/施術)</span>
-                    <span style="background: #d97706; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 800;"><i class="fa-solid fa-copy"></i> Aへコピー</span>
+                    <button type="button" onclick="copyTextToField('formSoapA', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(sA)}" style="background: #d97706; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 800; border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 0.25rem;" onmouseover="this.style.background='#b45309'; this.style.transform='scale(1.04)';" onmouseout="this.style.background='#d97706'; this.style.transform='scale(1)';" title="クリックしてA欄へコピー">
+                      <i class="fa-solid fa-copy"></i> Aへコピー
+                    </button>
                   </div>
-                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45;">${escapeHtmlStr(sA)}</div>
+                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45; user-select: text;">${escapeHtmlStr(sA)}</div>
                 </div>` : ''}
 
               ${sP ? `
-                <div onclick="copyTextToField('formSoapP', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(sP)}" style="background: rgba(30,41,59,0.85); border: 1px solid rgba(168,85,247,0.4); border-radius: 6px; padding: 0.5rem 0.7rem; cursor: pointer;" title="クリックしてP欄へコピー">
+                <div style="background: rgba(30,41,59,0.85); border: 1px solid rgba(168,85,247,0.4); border-radius: 6px; padding: 0.5rem 0.7rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #a855f7; font-weight: 800; margin-bottom: 0.2rem;">
                     <span><i class="fa-solid fa-compass"></i> [P] Plan (方針)</span>
-                    <span style="background: #7c3aed; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 800;"><i class="fa-solid fa-copy"></i> Pへコピー</span>
+                    <button type="button" onclick="copyTextToField('formSoapP', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(sP)}" style="background: #7c3aed; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 800; border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 0.25rem;" onmouseover="this.style.background='#6d28d9'; this.style.transform='scale(1.04)';" onmouseout="this.style.background='#7c3aed'; this.style.transform='scale(1)';" title="クリックしてP欄へコピー">
+                      <i class="fa-solid fa-copy"></i> Pへコピー
+                    </button>
                   </div>
-                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45;">${escapeHtmlStr(sP)}</div>
+                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45; user-select: text;">${escapeHtmlStr(sP)}</div>
                 </div>` : ''}
 
               ${memo ? `
-                <div onclick="copyTextToField('formConditioningMemo', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(memo)}" style="background: rgba(30,41,59,0.85); border: 1px solid rgba(236,72,153,0.4); border-radius: 6px; padding: 0.5rem 0.7rem; cursor: pointer;" title="クリックして備考欄へコピー">
+                <div style="background: rgba(30,41,59,0.85); border: 1px solid rgba(236,72,153,0.4); border-radius: 6px; padding: 0.5rem 0.7rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #ec4899; font-weight: 800; margin-bottom: 0.2rem;">
                     <span><i class="fa-solid fa-clipboard-list"></i> [Memo] 備考 / コンディショニングメモ</span>
-                    <span style="background: #be185d; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 800;"><i class="fa-solid fa-copy"></i> 備考へコピー</span>
+                    <button type="button" onclick="copyTextToField('formConditioningMemo', this.getAttribute('data-copy'))" data-copy="${escapeHtmlStr(memo)}" style="background: #be185d; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 800; border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 0.25rem;" onmouseover="this.style.background='#9d174d'; this.style.transform='scale(1.04)';" onmouseout="this.style.background='#be185d'; this.style.transform='scale(1)';" title="クリックして備考欄へコピー">
+                      <i class="fa-solid fa-copy"></i> 備考へコピー
+                    </button>
                   </div>
-                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45;">${escapeHtmlStr(memo)}</div>
+                  <div style="color: #f8fafc; white-space: pre-line; font-size: 0.82rem; line-height: 1.45; user-select: text;">${escapeHtmlStr(memo)}</div>
                 </div>` : ''}
 
               ${(!sS && !sO && !sA && !sP && !memo) ? `
@@ -4069,8 +4139,14 @@ function checkAndSendApprovalNotifications(ss) {
       const imgInput = document.getElementById('formSoapOImageUrl');
       const imgUrl = imgInput ? imgInput.value.trim() : "";
       let finalSoapO = rawSoapO;
-      if (imgUrl && !finalSoapO.includes(imgUrl)) {
-        finalSoapO = finalSoapO ? (finalSoapO + `\n[画像: ${imgUrl}]`) : `[画像: ${imgUrl}]`;
+      if (imgUrl) {
+        const refs = extractImageRefs("", imgUrl);
+        refs.forEach(ref => {
+          const target = ref.url || ref.filename;
+          if (target && !finalSoapO.includes(target)) {
+            finalSoapO = finalSoapO ? (finalSoapO + `\n[画像: ${target}]`) : `[画像: ${target}]`;
+          }
+        });
       }
 
       const newRecord = {
@@ -4379,25 +4455,63 @@ function checkAndSendApprovalNotifications(ss) {
       alert("ℹ️ カルテ編集モードを解除し、新規入力状態に戻しました。");
     }
 
+    let logSearchDebounceTimer = null;
+    function debouncedRenderTreatmentLogs() {
+      clearTimeout(logSearchDebounceTimer);
+      logSearchDebounceTimer = setTimeout(renderTreatmentLogs, 120);
+    }
+    window.debouncedRenderTreatmentLogs = debouncedRenderTreatmentLogs;
+
     /* Render Treatment Logs Cards (Matching Antigravity/index.html) */
     function renderTreatmentLogs() {
-      const search = document.getElementById('logSearchInput').value.toLowerCase();
-      const locFilter = document.getElementById('logLocationFilter').value;
+      const searchRaw = (document.getElementById('logSearchInput')?.value || "").trim().toLowerCase();
+      const locFilter = document.getElementById('logLocationFilter')?.value || "";
       const container = document.getElementById('treatmentLogsList');
       if (!container) return;
 
+      const terms = searchRaw ? searchRaw.split(/[\s　]+/).filter(Boolean) : [];
+
       const filtered = treatments.filter(t => {
-        const matchesSearch = !search ||
-          (t.playerName && t.playerName.toLowerCase().includes(search)) ||
-          (t.staffName && t.staffName.toLowerCase().includes(search)) ||
-          (t.injuredPart && t.injuredPart.toLowerCase().includes(search)) ||
-          (t.conditioningMemo && t.conditioningMemo.toLowerCase().includes(search)) ||
-          (t.soapS && t.soapS.toLowerCase().includes(search)) ||
-          (t.soapP && t.soapP.toLowerCase().includes(search));
+        if (!t) return false;
 
-        const matchesLoc = !locFilter || t.location === locFilter;
+        // Location Filter
+        if (locFilter && t.location !== locFilter) return false;
 
-        return matchesSearch && matchesLoc;
+        // Search Filter (Full multi-term matching across all SOAP S/O/A/P, memo, parts, staff, etc.)
+        if (terms.length > 0) {
+          const combined = [
+            t.playerName,
+            t.playerNameEn,
+            t.name,
+            t.nameEn,
+            t.playerId,
+            t.pId,
+            t.staffName,
+            t.sName,
+            t.primaryInjuredPart,
+            t.injuredPart,
+            t.primaryLaterality,
+            t.laterality,
+            t.allInjuredPartsDetail,
+            t.additionalBodyParts,
+            t.treatmentType,
+            t.soapS,
+            t.soapO,
+            t.soapA,
+            t.soapP,
+            t.conditioningMemo,
+            t.memo,
+            t.notes,
+            t.date,
+            t.location
+          ].filter(Boolean).join(' ').toLowerCase();
+
+          // Every search term must match (AND search)
+          const allMatch = terms.every(term => combined.includes(term));
+          if (!allMatch) return false;
+        }
+
+        return true;
       });
 
       // Sort Newest Date First (新しい順・降順)
@@ -4463,7 +4577,8 @@ function checkAndSendApprovalNotifications(ss) {
         const cMemo = (t.conditioningMemo || "").trim();
         const sS = (t.soapS || "").trim();
         const rawSO = (t.soapO || "").trim();
-        const imgRef = extractImageRef(rawSO, t.imageUrl || t.imageName || "");
+        const imgRefs = extractImageRefs(rawSO, t.imageUrl || t.imageName || "");
+        const imgCount = imgRefs.length;
         const sO = cleanSoapOText(rawSO);
         const sA = (t.soapA || "").trim();
         const sP = (t.soapP || "").trim();
@@ -4525,10 +4640,8 @@ function checkAndSendApprovalNotifications(ss) {
         const displayName = t.playerName || pObj.name || t.playerNameEn || t.playerId || '選手名未指定';
         const rawJsonEnc = encodeURIComponent(JSON.stringify(t));
         const recKey = t.id || ('TR_KEY_' + cardIdx);
-
-        // Check if there is an image URL or image file name in t.imageUrl or SOAP O
-        const imgUrl = imgRef.url;
-        const imgName = imgRef.filename;
+        if (!window.logMap) window.logMap = {};
+        window.logMap[recKey] = t;
 
         return `
           <div class="treatment-log-item" data-key="${recKey}" data-json="${rawJsonEnc}">
@@ -4552,13 +4665,10 @@ function checkAndSendApprovalNotifications(ss) {
               ${(t.primaryInjuredPart || t.injuredPart) ? `<span class="tag-badge tag-part"><i class="fa-solid fa-crosshairs"></i> 部位: ${getCanonicalBodyPart(t.primaryInjuredPart || t.injuredPart)}</span>` : ''}
               ${t.treatmentType ? `<span class="tag-badge tag-type"><i class="fa-solid fa-notes-medical"></i> ${t.treatmentType}</span>` : ''}
               ${t.allInjuredPartsDetail ? `<span class="tag-badge tag-part" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">＋追加: ${t.allInjuredPartsDetail}</span>` : ''}
-              ${imgUrl ? `
-                <button type="button" class="btn-secondary" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(imgUrl)}', '${escapeHtmlStr(displayName)} 患部写真 (${t.date})')">
-                  <i class="fa-solid fa-camera"></i> 患部写真プレビュー
-                </button>` : (imgName ? `
-                <button type="button" class="btn-secondary" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(imgName)}', '${escapeHtmlStr(displayName)} 添付画像: ${escapeHtmlStr(imgName)} (${t.date})')">
-                  <i class="fa-solid fa-file-image"></i> 添付画像: ${escapeHtmlStr(imgName)}
-                </button>` : '')}
+              ${imgCount > 0 ? `
+                <button type="button" class="btn-secondary" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(recKey)}', '${escapeHtmlStr(displayName)} 患部写真 (${t.date})')">
+                  <i class="fa-solid fa-camera"></i> 患部写真プレビュー${imgCount > 1 ? ` (${imgCount}枚)` : (imgRefs[0].filename && !imgRefs[0].url ? `: ${escapeHtmlStr(imgRefs[0].filename)}` : '')}
+                </button>` : ''}
             </div>
 
             <div class="log-memo-box">${memoContent}</div>
@@ -4927,7 +5037,7 @@ function checkAndSendApprovalNotifications(ss) {
 
       document.getElementById('formSoapS').value = record.soapS || "";
       const rawSO = record.soapO || "";
-      const imgRef = extractImageRef(rawSO, record.imageUrl || record.imageName || "");
+      const imgRefs = extractImageRefs(rawSO, record.imageUrl || record.imageName || "");
       document.getElementById('formSoapO').value = cleanSoapOText(rawSO);
       document.getElementById('formSoapA').value = record.soapA || "";
       document.getElementById('formSoapP').value = record.soapP || "";
@@ -4935,12 +5045,15 @@ function checkAndSendApprovalNotifications(ss) {
 
       const imgField = document.getElementById('formSoapOImageUrl');
       if (imgField) {
-        let foundRef = imgRef.url || "";
-        if (!foundRef && imgRef.filename) {
-          const cached = safeStorage.getItem('lupus_img_' + imgRef.filename);
-          foundRef = cached || imgRef.filename;
-        }
-        imgField.value = foundRef;
+        const lines = imgRefs.map(r => {
+          if (r.url) return r.url;
+          if (r.filename) {
+            const cached = safeStorage.getItem('lupus_img_' + r.filename);
+            return cached || r.filename;
+          }
+          return "";
+        }).filter(Boolean);
+        imgField.value = lines.join('\n');
       }
 
       const types = (record.treatmentType || "").split(',').map(s => s.trim());
@@ -5086,62 +5199,175 @@ function checkAndSendApprovalNotifications(ss) {
     window.editRecordDirect = editCardFromElem;
     window.editRecord = editCardFromElem;
 
-    /* Player Medical History & Imaging Archive Handlers */
-    function openImagePreviewModal(url, title) {
-      if (!url) return;
+    /* Player Medical History & Imaging Archive Handlers (Multi-Image Slider Support) */
+    let currentPreviewImages = [];
+    let currentPreviewIndex = 0;
+    let currentPreviewTitle = "";
+
+    function openImagePreviewModal(refOrArray, title, initialIndex) {
+      if (!refOrArray) return;
       const modal = document.getElementById('imagePreviewModal');
+      if (!modal) return;
+
+      let refs = [];
+      if (Array.isArray(refOrArray)) {
+        refs = refOrArray;
+      } else if (typeof refOrArray === 'string') {
+        const trimmed = refOrArray.trim();
+        if (window.logMap && window.logMap[trimmed]) {
+          const rec = window.logMap[trimmed];
+          refs = extractImageRefs(rec.soapO || "", rec.imageUrl || rec.imageName || "");
+        } else {
+          refs = extractImageRefs("", trimmed);
+          if (refs.length === 0 && trimmed) {
+            refs = [{ url: (trimmed.startsWith('http') ? trimmed : ''), filename: (trimmed.startsWith('http') ? '' : trimmed) }];
+          }
+        }
+      } else if (refOrArray && typeof refOrArray === 'object') {
+        if (refOrArray.soapO || refOrArray.imageUrl) {
+          refs = extractImageRefs(refOrArray.soapO || "", refOrArray.imageUrl || refOrArray.imageName || "");
+        } else {
+          refs = [refOrArray];
+        }
+      }
+
+      if (refs.length === 0) return;
+
+      currentPreviewImages = refs;
+      currentPreviewIndex = Math.max(0, Math.min(initialIndex || 0, refs.length - 1));
+      currentPreviewTitle = title || "画像プレビュー";
+
+      document.removeEventListener('keydown', handlePreviewKeyDown);
+      document.addEventListener('keydown', handlePreviewKeyDown);
+
+      modal.classList.add('active');
+      showPreviewImageAtIndex(currentPreviewIndex);
+    }
+
+    function handlePreviewKeyDown(e) {
+      const modal = document.getElementById('imagePreviewModal');
+      if (!modal || !modal.classList.contains('active')) return;
+      if (e.key === 'ArrowLeft') {
+        navigateImagePreview(-1);
+      } else if (e.key === 'ArrowRight') {
+        navigateImagePreview(1);
+      } else if (e.key === 'Escape') {
+        closeImagePreviewModal();
+      }
+    }
+
+    function navigateImagePreview(delta) {
+      if (!currentPreviewImages || currentPreviewImages.length <= 1) return;
+      let nextIdx = currentPreviewIndex + delta;
+      if (nextIdx < 0) nextIdx = currentPreviewImages.length - 1;
+      if (nextIdx >= currentPreviewImages.length) nextIdx = 0;
+      showPreviewImageAtIndex(nextIdx);
+    }
+
+    function showPreviewImageAtIndex(index) {
+      if (!currentPreviewImages || currentPreviewImages.length === 0) return;
+      currentPreviewIndex = Math.max(0, Math.min(index, currentPreviewImages.length - 1));
+      const item = currentPreviewImages[currentPreviewIndex];
+      if (!item) return;
+
+      const total = currentPreviewImages.length;
       const imgElem = document.getElementById('imagePreviewImg');
       const iframeElem = document.getElementById('imagePreviewIframe');
       const titleElem = document.getElementById('imagePreviewTitle');
+      const counterElem = document.getElementById('imagePreviewCounter');
+      const prevBtn = document.getElementById('imagePreviewPrevBtn');
+      const nextBtn = document.getElementById('imagePreviewNextBtn');
+      const thumbBar = document.getElementById('imagePreviewThumbBar');
       const extLink = document.getElementById('imagePreviewExternalLink');
       const fileGuide = document.getElementById('imagePreviewFileGuide');
-      if (!modal) return;
-
-      const trimmed = url.trim();
-
-      // Check if there is an association or cached URL in localStorage
-      let resolvedUrl = trimmed;
-      if (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://') && !resolvedUrl.startsWith('data:image/')) {
-        const cached = safeStorage.getItem('lupus_img_' + trimmed);
-        if (cached) {
-          resolvedUrl = cached.trim();
-        }
-      }
-
-      const isDirectDisplay = resolvedUrl.startsWith('http://') || resolvedUrl.startsWith('https://') || resolvedUrl.startsWith('data:image/');
+      const filenameSub = document.getElementById('imagePreviewFilenameSub');
 
       if (titleElem) {
-        titleElem.textContent = title || (isDirectDisplay ? "画像プレビュー" : `添付ファイル: ${trimmed}`);
+        titleElem.textContent = currentPreviewTitle || "画像プレビュー";
       }
 
-      if (isDirectDisplay) {
-        // Direct or Drive URL
-        if (fileGuide) {
-          fileGuide.style.display = 'none';
-          fileGuide.innerHTML = '';
+      // Multi-image controls
+      if (total > 1) {
+        if (counterElem) {
+          counterElem.style.display = 'inline-block';
+          counterElem.textContent = `${currentPreviewIndex + 1} / ${total}`;
         }
-        if (iframeElem) {
-          iframeElem.style.display = 'none';
-          iframeElem.src = '';
+        if (prevBtn) prevBtn.style.display = 'flex';
+        if (nextBtn) nextBtn.style.display = 'flex';
+
+        if (thumbBar) {
+          thumbBar.style.display = 'flex';
+          thumbBar.innerHTML = currentPreviewImages.map((ref, i) => {
+            const isCurrent = i === currentPreviewIndex;
+            const label = ref.filename ? (ref.filename.length > 14 ? ref.filename.substring(0, 12) + '…' : ref.filename) : `写真 ${i + 1}`;
+            return `
+              <button type="button" onclick="showPreviewImageAtIndex(${i})" style="padding: 3px 10px; font-size: 0.72rem; font-weight: 800; border-radius: 6px; cursor: pointer; transition: all 0.2s; white-space: nowrap; ${isCurrent ? 'background: rgba(56,189,248,0.3); border: 1px solid #38bdf8; color: #38bdf8; box-shadow: 0 0 8px rgba(56,189,248,0.4);' : 'background: rgba(30,41,59,0.8); border: 1px solid rgba(255,255,255,0.2); color: #94a3b8;'}">
+                <i class="fa-solid fa-image"></i> ${label} (${i + 1}/${total})
+              </button>
+            `;
+          }).join('');
+        }
+      } else {
+        if (counterElem) counterElem.style.display = 'none';
+        if (prevBtn) prevBtn.style.display = 'none';
+        if (nextBtn) nextBtn.style.display = 'none';
+        if (thumbBar) {
+          thumbBar.style.display = 'none';
+          thumbBar.innerHTML = '';
+        }
+      }
+
+      // Check resolved URL or cached filename
+      let rawUrl = (item.url || "").trim();
+      let filename = (item.filename || "").trim();
+
+      if (!rawUrl && filename) {
+        const cached = safeStorage.getItem('lupus_img_' + filename);
+        if (cached) rawUrl = cached.trim();
+      }
+
+      if (filenameSub) {
+        filenameSub.textContent = filename || (rawUrl.length > 45 ? rawUrl.substring(0, 42) + '...' : rawUrl);
+      }
+
+      const isDirectDisplay = Boolean(rawUrl && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://') || rawUrl.startsWith('data:image/')));
+
+      if (isDirectDisplay) {
+        if (fileGuide) { fileGuide.style.display = 'none'; fileGuide.innerHTML = ''; }
+
+        // Check if it's a Google Drive folder URL
+        const folderMatch = rawUrl.match(/\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)/);
+        if (folderMatch) {
+          const folderId = folderMatch[1];
+          if (imgElem) { imgElem.style.display = 'none'; imgElem.src = ''; }
+          if (iframeElem) {
+            iframeElem.style.display = 'block';
+            iframeElem.src = `https://drive.google.com/embeddedfolderview?id=${folderId}#grid`;
+          }
+          if (extLink) {
+            extLink.style.display = 'inline-block';
+            extLink.href = rawUrl;
+            extLink.innerHTML = `<i class="fa-brands fa-google-drive"></i> Googleドライブフォルダを開く`;
+          }
+          return;
         }
 
-        const driveMatch = resolvedUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || resolvedUrl.match(/id=([a-zA-Z0-9_-]+)/);
+        if (iframeElem) { iframeElem.style.display = 'none'; iframeElem.src = ''; }
+
+        const driveMatch = rawUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/id=([a-zA-Z0-9_-]+)/);
         const driveId = driveMatch ? driveMatch[1] : null;
 
         if (imgElem) {
           imgElem.style.display = 'block';
-
-          let displayUrl = resolvedUrl;
+          let displayUrl = rawUrl;
           if (driveId) {
-            // Google Drive preview: lh3.googleusercontent.com is fast and reliable for browser embedding
+            // Direct photo embed: lh3.googleusercontent.com is fast, reliable, and displays photo only without Google Drive chrome!
             displayUrl = `https://lh3.googleusercontent.com/d/${driveId}`;
           }
-
           imgElem.src = displayUrl;
           imgElem.onerror = function() {
             this.onerror = null;
             if (driveId) {
-              // Seamlessly fallback to Google Drive Preview iframe if direct hotlink is blocked or restricted!
               console.log("Direct hotlink blocked, switching to Google Drive preview iframe");
               imgElem.style.display = 'none';
               if (iframeElem) {
@@ -5149,7 +5375,7 @@ function checkAndSendApprovalNotifications(ss) {
                 iframeElem.src = `https://drive.google.com/file/d/${driveId}/preview`;
               }
             } else {
-              this.src = resolvedUrl;
+              this.src = rawUrl;
             }
           };
         }
@@ -5158,25 +5384,18 @@ function checkAndSendApprovalNotifications(ss) {
           extLink.style.display = 'inline-block';
           if (driveId) {
             extLink.href = `https://drive.google.com/file/d/${driveId}/view`;
-            extLink.innerHTML = `<i class="fa-brands fa-google-drive"></i> Googleドライブで開く`;
+            extLink.innerHTML = `<i class="fa-brands fa-google-drive"></i> Googleドライブで開く ${total > 1 ? `(${currentPreviewIndex + 1}/${total})` : ''}`;
           } else {
-            extLink.href = resolvedUrl;
-            extLink.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> 新しいタブで開く`;
+            extLink.href = rawUrl;
+            extLink.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> 新しいタブで開く ${total > 1 ? `(${currentPreviewIndex + 1}/${total})` : ''}`;
           }
         }
       } else {
-        // Plain filename (e.g., "JONA LOWE-Fibula Fracture.jpg")
-        if (imgElem) {
-          imgElem.style.display = 'none';
-          imgElem.src = '';
-        }
-        if (iframeElem) {
-          iframeElem.style.display = 'none';
-          iframeElem.src = '';
-        }
-        if (extLink) {
-          extLink.style.display = 'none';
-        }
+        // Plain filename (e.g. JONA LOWE-Fibula Fracture.jpg)
+        if (imgElem) { imgElem.style.display = 'none'; imgElem.src = ''; }
+        if (iframeElem) { iframeElem.style.display = 'none'; iframeElem.src = ''; }
+        if (extLink) extLink.style.display = 'none';
+
         if (fileGuide) {
           fileGuide.style.display = 'block';
           fileGuide.innerHTML = `
@@ -5185,30 +5404,30 @@ function checkAndSendApprovalNotifications(ss) {
                 <i class="fa-solid fa-file-image"></i>
               </div>
               <div style="font-size: 1.05rem; font-weight: 800; color: #e2e8f0; margin-bottom: 0.35rem; word-break: break-all;">
-                ${escapeHtmlStr(trimmed)}
+                ${escapeHtmlStr(filename || '添付画像')} ${total > 1 ? `(${currentPreviewIndex + 1}/${total})` : ''}
               </div>
               <div style="font-size: 0.78rem; color: #94a3b8; line-height: 1.5; margin-bottom: 0.85rem; text-align: left; background: rgba(30,41,59,0.7); padding: 0.65rem 0.85rem; border-radius: 6px; border-left: 3px solid #38bdf8;">
                 <p style="margin: 0; font-weight: 700; color: #38bdf8;">
                   <i class="fa-solid fa-circle-info"></i> 写真をアプリ内に表示するには
                 </p>
                 <p style="margin: 0.25rem 0 0 0;">
-                  現在カルテ（SOAP O欄）にはファイル名のみが記録されています。Googleドライブにアップロードした写真をアプリ内で表示するには、Googleドライブの共有URLを登録してください。
+                  現在カルテにはファイル名のみが登録されています。Googleドライブの共有URLを貼り付けるか、PC上の画像ファイルを選択するとその場で写真が表示されます。
                 </p>
               </div>
 
-              <!-- Option 1: Paste Google Drive Share URL right here -->
+              <!-- Option 1: Paste Google Drive Share URL -->
               <div style="background: rgba(30,41,59,0.9); border: 1px solid rgba(56,189,248,0.4); border-radius: 8px; padding: 0.85rem; margin-bottom: 0.75rem; text-align: left;">
                 <label style="font-size: 0.82rem; font-weight: 800; color: #38bdf8; display: block; margin-bottom: 0.35rem;">
                   <i class="fa-solid fa-link"></i> 方法1: Googleドライブの共有リンクURLを貼り付けて即時表示
                 </label>
                 <div style="display: flex; gap: 0.4rem; margin-bottom: 0.4rem;">
                   <input type="text" id="quickImageLinkInput" placeholder="https://drive.google.com/file/d/..." style="flex: 1; padding: 0.45rem 0.65rem; border-radius: 6px; border: 1px solid rgba(255,255,255,0.25); background: #0f172a; color: #fff; font-size: 0.82rem;">
-                  <button type="button" class="btn-primary" style="padding: 0.45rem 0.95rem; font-size: 0.82rem; font-weight: 800; white-space: nowrap;" onclick="saveQuickImageUrl('${escapeHtmlStr(trimmed)}')">
+                  <button type="button" class="btn-primary" style="padding: 0.45rem 0.95rem; font-size: 0.82rem; font-weight: 800; white-space: nowrap;" onclick="saveQuickImageUrl('${escapeHtmlStr(filename)}')">
                     <i class="fa-solid fa-check"></i> 登録して写真を表示
                   </button>
                 </div>
                 <div style="font-size: 0.72rem; color: #94a3b8; line-height: 1.4;">
-                  💡 Googleドライブでこの写真（${escapeHtmlStr(trimmed)}）を右クリック ➔ <strong>「共有」➔「リンクをコピー」</strong> したURLを貼り付けます。<br>
+                  💡 Googleドライブでこの写真を右クリック ➔ <strong>「共有」➔「リンクをコピー」</strong> したURLを貼り付けます。<br>
                   ※一般的なアクセスが「リンクを知っている全員（閲覧者）」になっていることをご確認ください。
                 </div>
               </div>
@@ -5221,7 +5440,7 @@ function checkAndSendApprovalNotifications(ss) {
                 <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
                   <label class="btn-secondary" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.42rem 0.85rem; font-size: 0.8rem; cursor: pointer; color: #34d399; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.12);">
                     <i class="fa-solid fa-upload"></i> このPC・端末からファイルを選択
-                    <input type="file" accept="image/*" style="display: none;" onchange="loadLocalImageDirectly(this, '${escapeHtmlStr(trimmed)}')">
+                    <input type="file" accept="image/*" style="display: none;" onchange="loadLocalImageDirectly(this, '${escapeHtmlStr(filename)}')">
                   </label>
                   <span style="font-size: 0.72rem; color: #94a3b8;">※端末内の写真を今すぐプレビューできます</span>
                 </div>
@@ -5238,8 +5457,34 @@ function checkAndSendApprovalNotifications(ss) {
             </div>`;
         }
       }
+    }
 
-      modal.classList.add('active');
+    function handleMultipleLocalFilesSelect(fileInput) {
+      if (!fileInput || !fileInput.files || fileInput.files.length === 0) return;
+      const files = Array.from(fileInput.files);
+      const inputElem = document.getElementById('formSoapOImageUrl');
+      if (!inputElem) return;
+
+      const currentVal = inputElem.value.trim();
+      const existingLines = currentVal ? currentVal.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean) : [];
+
+      files.forEach(file => {
+        if (!existingLines.includes(file.name)) {
+          existingLines.push(file.name);
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            safeStorage.setItem('lupus_img_' + file.name, e.target.result);
+          } catch(err) {
+            console.warn("Storage quota exceeded for", file.name, err);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      inputElem.value = existingLines.join('\n');
+      showToastNotification(`✅ ${files.length}枚の画像を選択しました！`);
     }
 
     function saveQuickImageUrl(targetFilename) {
@@ -5259,12 +5504,21 @@ function checkAndSendApprovalNotifications(ss) {
         safeStorage.setItem('lupus_img_' + targetFilename, newUrl);
       } catch(e) {}
 
-      // 2. Find and update treatments matching this filename in soapO or imageUrl
+      // 2. Update current preview images list
+      if (currentPreviewImages && currentPreviewImages[currentPreviewIndex]) {
+        currentPreviewImages[currentPreviewIndex].url = newUrl;
+      }
+
+      // 3. Find and update treatments matching this filename in soapO or imageUrl
       let updatedCount = 0;
       (treatments || []).forEach(t => {
         if (!t) return;
-        if ((t.soapO && t.soapO.includes(targetFilename)) || t.imageUrl === targetFilename) {
-          t.imageUrl = newUrl;
+        if ((t.soapO && t.soapO.includes(targetFilename)) || (t.imageUrl && t.imageUrl.includes(targetFilename))) {
+          if (t.imageUrl && t.imageUrl.includes(targetFilename)) {
+            t.imageUrl = t.imageUrl.replace(targetFilename, newUrl);
+          } else {
+            t.imageUrl = newUrl;
+          }
           if (t.soapO && t.soapO.includes(targetFilename)) {
             t.soapO = t.soapO.replace(targetFilename, `[画像: ${newUrl}]`);
           }
@@ -5280,14 +5534,14 @@ function checkAndSendApprovalNotifications(ss) {
 
       showToastNotification("✅ 画像URLを登録しました！写真を表示します...");
 
-      // 3. Re-render UI
+      // 4. Re-render UI
       try { renderPastKarteHistoryFromTreatmentLogs(); } catch(e) {}
       try { renderTreatmentLogs(); } catch(e) {}
 
-      // 4. Open preview immediately
+      // 5. Re-display photo directly
       setTimeout(() => {
-        openImagePreviewModal(newUrl, `添付画像 (${targetFilename})`);
-      }, 300);
+        showPreviewImageAtIndex(currentPreviewIndex);
+      }, 200);
     }
 
     function loadLocalImageDirectly(fileInput, targetFilename) {
@@ -5298,11 +5552,15 @@ function checkAndSendApprovalNotifications(ss) {
         const dataUrl = e.target.result;
         try {
           safeStorage.setItem('lupus_img_' + targetFilename, dataUrl);
+          safeStorage.setItem('lupus_img_' + file.name, dataUrl);
         } catch(err) {
           console.warn("Storage quota exceeded for local image data URL", err);
         }
+        if (currentPreviewImages && currentPreviewImages[currentPreviewIndex]) {
+          currentPreviewImages[currentPreviewIndex].url = dataUrl;
+        }
         showToastNotification(`✅ 画像「${file.name}」を読み込みました！`);
-        openImagePreviewModal(dataUrl, `添付画像: ${file.name}`);
+        showPreviewImageAtIndex(currentPreviewIndex);
       };
       reader.readAsDataURL(file);
     }
@@ -5327,10 +5585,16 @@ function checkAndSendApprovalNotifications(ss) {
       }
       const extLink = document.getElementById('imagePreviewExternalLink');
       if (extLink) extLink.style.display = 'inline-block';
+      document.removeEventListener('keydown', handlePreviewKeyDown);
     }
 
+    window.openImagePreviewModal = openImagePreviewModal;
+    window.navigateImagePreview = navigateImagePreview;
+    window.showPreviewImageAtIndex = showPreviewImageAtIndex;
+    window.handleMultipleLocalFilesSelect = handleMultipleLocalFilesSelect;
     window.saveQuickImageUrl = saveQuickImageUrl;
     window.loadLocalImageDirectly = loadLocalImageDirectly;
+    window.closeImagePreviewModal = closeImagePreviewModal;
 
     function closeMedicalHistoryModal() {
       const modal = document.getElementById('playerMedicalHistoryModal');
@@ -5541,16 +5805,16 @@ function checkAndSendApprovalNotifications(ss) {
         bodyHtml += `<div style="display: flex; flex-direction: column; gap: 0.75rem;">`;
         playerTreatmentsWithImages.forEach(t => {
           const rawSO = (t.soapO || "").trim();
-          const imgRef = extractImageRef(rawSO, t.imageUrl || t.imageName || "");
-          const imgLink = imgRef.url;
-          const imgName = imgRef.filename;
-          const targetRef = imgLink || imgName;
-          const isUrl = Boolean(imgLink);
+          const imgRefs = extractImageRefs(rawSO, t.imageUrl || t.imageName || "");
+          const imgCount = imgRefs.length;
+          const firstRef = imgRefs.length > 0 ? imgRefs[0] : { url: "", filename: "" };
+          const hasDirectUrl = imgRefs.some(r => r.url);
           const itemKey = t.id || ('MED_IMG_' + (t.date || '') + '_' + Math.random().toString(36).substring(2, 6));
           if (!window.logMap) window.logMap = {};
           window.logMap[itemKey] = t;
 
           const partName = getCanonicalBodyPart(t.primaryInjuredPart || t.injuredPart || "");
+          const btnLabel = imgCount > 1 ? `写真を見る (${imgCount}枚)` : (firstRef.url ? '写真を見る' : (firstRef.filename || '写真を見る'));
 
           bodyHtml += `
             <div style="background: rgba(15,23,42,0.85); border: 1px solid rgba(52,211,153,0.3); border-radius: 8px; padding: 0.75rem 0.9rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
@@ -5564,9 +5828,9 @@ function checkAndSendApprovalNotifications(ss) {
                 ${partName ? `<span style="font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 4px; background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3);"><i class="fa-solid fa-crosshairs"></i> ${escapeHtmlStr(partName)}</span>` : ''}
               </div>
               <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                ${targetRef ? `
-                  <button type="button" class="btn-primary" style="padding: 0.35rem 0.85rem; font-size: 0.76rem; white-space: nowrap; ${!isUrl ? 'background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.4); color: #38bdf8;' : ''}" onclick="openImagePreviewModal('${escapeHtmlStr(targetRef)}', '${escapeHtmlStr(pName)} ${isUrl ? '患部画像' : '添付画像: ' + escapeHtmlStr(imgName)} (${t.date})')">
-                    <i class="fa-solid ${isUrl ? 'fa-image' : 'fa-file-image'}"></i> ${isUrl ? '写真を見る' : escapeHtmlStr(imgName)}
+                ${imgCount > 0 ? `
+                  <button type="button" class="btn-primary" style="padding: 0.35rem 0.85rem; font-size: 0.76rem; white-space: nowrap; ${!hasDirectUrl ? 'background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.4); color: #38bdf8;' : ''}" onclick="openImagePreviewModal('${escapeHtmlStr(itemKey)}', '${escapeHtmlStr(pName)} 添付写真 (${t.date})')">
+                    <i class="fa-solid ${hasDirectUrl ? 'fa-image' : 'fa-file-image'}"></i> ${escapeHtmlStr(btnLabel)}
                   </button>` : ''}
                 <button type="button" class="btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.74rem; color: #60a5fa; border-color: rgba(96,165,250,0.4); white-space: nowrap;" onclick="closeMedicalHistoryModal(); editCardFromElem(null, '${escapeHtmlStr(itemKey)}');" title="このカルテを直接編集・画像URLを設定">
                   <i class="fa-solid fa-pen-to-square"></i> カルテ編集
@@ -5775,7 +6039,8 @@ function checkAndSendApprovalNotifications(ss) {
           const sP = val(14);
           const memo = val(15);
           const explicitImg = val(16); // 17列目 (Column Q: 添付画像URL または ファイル名)
-          const imgRef = extractImageRef(sO, explicitImg);
+          const imgRefs = extractImageRefs(sO, explicitImg);
+          const firstRef = imgRefs.length > 0 ? imgRefs[0] : { url: "", filename: "" };
 
           const isHeaderOrEmpty = !dateStr || dateStr.includes("日付") || dateStr.includes("Date") || !pName || pName.includes("対象選手") || pName.includes("選手名");
 
@@ -5806,8 +6071,9 @@ function checkAndSendApprovalNotifications(ss) {
               treatmentType: tType,
               soapS: sS,
               soapO: sO,
-              imageUrl: imgRef.url || (explicitImg.startsWith('http') ? explicitImg : ""),
-              imageName: imgRef.filename || (!explicitImg.startsWith('http') ? explicitImg : ""),
+              imageUrl: explicitImg || (imgRefs.map(r => r.url).filter(Boolean).join(', ')),
+              imageName: firstRef.filename || (!explicitImg.startsWith('http') ? explicitImg : ""),
+              imageRefs: imgRefs,
               soapA: sA,
               soapP: sP,
               conditioningMemo: memo
