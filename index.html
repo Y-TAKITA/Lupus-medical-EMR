@@ -1318,22 +1318,27 @@
                     </div>
 
                     <textarea id="formSoapO" class="form-textarea" style="min-height: 85px;" placeholder="可動域(ROM)、圧痛部位、筋力(MMT)、スペシャルテスト結果など..."></textarea>
-                    <!-- Dedicated Attached Image Field -->
-                    <div style="margin-top: 0.5rem; background: #f0fdf4; padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid #bbf7d0;">
-                      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
+                    <!-- Dedicated Attached Image & PDF/Document Field -->
+                    <div id="attachmentDropZone"
+                         ondragover="event.preventDefault(); this.style.borderColor='#059669'; this.style.background='#dcfce7';"
+                         ondragleave="this.style.borderColor='#bbf7d0'; this.style.background='#f0fdf4';"
+                         ondrop="handleAttachmentDrop(event)"
+                         style="margin-top: 0.5rem; background: #f0fdf4; padding: 0.5rem 0.75rem; border-radius: 8px; border: 1.5px dashed #bbf7d0; transition: all 0.15s;">
+                      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem; flex-wrap: wrap; gap: 0.3rem;">
                         <label style="font-size: 0.78rem; font-weight: 800; color: #059669; margin: 0; display: flex; align-items: center; gap: 0.35rem;">
-                          <i class="fa-solid fa-camera"></i> 📷 添付画像・患部写真 (複数画像対応 / Googleドライブ共有URL または 画像ファイル名)
+                          <i class="fa-solid fa-paperclip"></i> 📷📄 添付写真・PDF/病院資料 (Googleドライブ自動アップロード対応)
                         </label>
-                        <span style="font-size: 0.7rem; color: #64748b;">スプレッドシートQ列(添付画像)またはO欄と自動連携</span>
+                        <span style="font-size: 0.7rem; color: #64748b;">スプレッドシートQ列(添付画像)と自動連携</span>
                       </div>
-                      <textarea id="formSoapOImageUrl" class="form-textarea no-icon" placeholder="Googleドライブの共有リンク または 画像ファイル名...&#10;※複数の画像を共有する場合は、改行またはカンマ「,」区切りで複数入力できます。" style="padding: 0.35rem 0.6rem; font-size: 0.8rem; min-height: 48px; width: 100%; resize: vertical;"></textarea>
+                      <textarea id="formSoapOImageUrl" class="form-textarea no-icon" placeholder="Googleドライブ共有リンク（または下のボタン・ドラッグ＆ドロップでPDF/写真を直接アップするとURLが自動入力されます）" style="padding: 0.35rem 0.6rem; font-size: 0.8rem; min-height: 48px; width: 100%; resize: vertical;"></textarea>
+                      <div id="attachmentUploadStatus" style="display: none; margin-top: 0.3rem; font-size: 0.74rem; font-weight: 700; color: #0284c7; background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 6px; padding: 0.3rem 0.55rem;"></div>
                       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem; flex-wrap: wrap; gap: 0.4rem;">
                         <span style="font-size: 0.7rem; color: #64748b; line-height: 1.35; flex: 1; min-width: 200px;">
-                          ※ 複数の写真もプレビュー画面で「◀」「▶」スライド切り替え（写真だけ）で直接確認できます。
+                          ※ 写真・PDF・Wordをこの枠へドラッグ＆ドロップ、または右のボタンから選択するだけでGoogleドライブへ自動保存＆URL自動入力されます。
                         </span>
-                        <label class="btn-secondary" style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; font-size: 0.72rem; cursor: pointer; color: #059669; border-color: #a7f3d0; background: #ecfdf5;">
-                          <i class="fa-solid fa-folder-open"></i> PCから複数写真を選択
-                          <input type="file" accept="image/*" multiple style="display: none;" onchange="handleMultipleLocalFilesSelect(this)">
+                        <label class="btn-secondary" style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem; font-size: 0.74rem; font-weight: 800; cursor: pointer; color: #047857; border-color: #6ee7b7; background: #ecfdf5;">
+                          <i class="fa-solid fa-cloud-arrow-up"></i> 写真・PDFを自動アップロード
+                          <input type="file" accept="image/*,.pdf,.doc,.docx,application/pdf" multiple style="display: none;" onchange="handleMultipleLocalFilesSelect(this)">
                         </label>
                       </div>
                     </div>
@@ -1726,7 +1731,7 @@
       <!-- Modal Top Bar -->
       <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.9rem; color: #0f172a; background: #ffffff; border-radius: 8px 8px 0 0; border: 1px solid var(--border-color); border-bottom: none; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem; overflow: hidden; flex: 1;">
-          <span id="imagePreviewTitle" style="font-size: 0.9rem; font-weight: 800; color: #0284c7; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">画像プレビュー</span>
+          <span id="imagePreviewTitle" style="font-size: 0.9rem; font-weight: 800; color: #0284c7; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">添付資料・写真プレビュー</span>
           <span id="imagePreviewCounter" style="display: none; background: #e0f2fe; border: 1px solid #7dd3fc; color: #0284c7; font-size: 0.74rem; font-weight: 800; padding: 2px 9px; border-radius: 12px; white-space: nowrap;">1 / 1</span>
         </div>
         <button type="button" onclick="closeImagePreviewModal()" style="background: transparent; border: none; color: #64748b; font-size: 1.3rem; cursor: pointer; padding: 0.2rem 0.5rem; transition: color 0.15s;" onmouseover="this.style.color='#0f172a'" onmouseout="this.style.color='#64748b'"><i class="fa-solid fa-xmark"></i></button>
@@ -1741,7 +1746,7 @@
         </button>
 
         <!-- Main Photo Embed (Direct Photo Embed) -->
-        <img id="imagePreviewImg" src="" alt="患部写真プレビュー" style="max-width: 100%; max-height: 68vh; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 20px rgba(0,0,0,0.6);">
+        <img id="imagePreviewImg" src="" alt="添付資料・写真プレビュー" style="max-width: 100%; max-height: 68vh; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 20px rgba(0,0,0,0.6);">
         <iframe id="imagePreviewIframe" src="" style="display: none; width: 85vw; max-width: 850px; height: 65vh; border: none; border-radius: 4px;" allow="autoplay"></iframe>
         <div id="imagePreviewFileGuide" style="display: none; width: 100%; max-width: 580px; margin: 0 auto;"></div>
 
@@ -1756,10 +1761,15 @@
 
       <!-- Modal Bottom Bar (Filename / Direct Google Drive Link) -->
       <div style="width: 100%; background: #ffffff; padding: 0.45rem 0.85rem; border-radius: 0 0 8px 8px; border: 1px solid var(--border-color); border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-        <span id="imagePreviewFilenameSub" style="font-size: 0.74rem; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%;"></span>
-        <a id="imagePreviewExternalLink" href="#" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; font-size: 0.76rem; text-decoration: underline; margin-left: auto;">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> 新しいタブでオリジナル画像を開く
-        </a>
+        <span id="imagePreviewFilenameSub" style="font-size: 0.74rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%;"></span>
+        <div style="display: flex; align-items: center; gap: 0.65rem; margin-left: auto;">
+          <button type="button" id="imagePreviewSwitchDocBtn" onclick="switchCurrentPreviewToDocView()" style="display: none; padding: 0.2rem 0.6rem; font-size: 0.72rem; font-weight: 700; color: #0369a1; background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 6px; cursor: pointer;">
+            <i class="fa-solid fa-file-pdf"></i> PDF・資料ビューで開く
+          </button>
+          <a id="imagePreviewExternalLink" href="#" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-size: 0.76rem; font-weight: 700; text-decoration: underline;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> 新しいタブでオリジナルを開く
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -1979,6 +1989,47 @@ function handleRequest(e) {
     var id = data.id || params.id || "";
     var email = data.email || params.email || "";
 
+    // 🌟 0. 添付ファイル（PDF・画像・Word等）をGoogleドライブ指定フォルダへ直接アップロード ＆ 共有URL返却
+    if (action === "uploadFile") {
+      var UPLOAD_FOLDER_ID = "1pcrlKFS4Q7w75uH-O2FJT20OA0ZAp7DU";
+      var fileName = (data.fileName || "attachment").toString().trim();
+      var mimeType = (data.mimeType || "application/octet-stream").toString().trim();
+      var base64Data = (data.base64Data || "").toString();
+      var playerNamePrefix = (data.playerName || "").toString().trim();
+      var datePrefix = (data.date || Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd")).toString().trim();
+
+      if (!base64Data) {
+        return ContentService.createTextOutput(JSON.stringify({result: "error", message: "ファイルデータが空です"})).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      var finalName = fileName;
+      if (playerNamePrefix && fileName.indexOf(playerNamePrefix) === -1) {
+        finalName = datePrefix + "_" + playerNamePrefix + "_" + fileName;
+      }
+
+      var decoded = Utilities.base64Decode(base64Data);
+      var blob = Utilities.newBlob(decoded, mimeType, finalName);
+      var folder = DriveApp.getFolderById(UPLOAD_FOLDER_ID);
+      var file = folder.createFile(blob);
+      try {
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch(shareErr) {}
+
+      var fileId = file.getId();
+      var isPdf = mimeType.indexOf("pdf") !== -1 || /\.pdf$/i.test(fileName);
+      var isDoc = /\.(docx?|xlsx?|pptx?)$/i.test(fileName) || mimeType.indexOf("word") !== -1 || mimeType.indexOf("officedocument") !== -1;
+      var suffix = isPdf ? "#pdf" : (isDoc ? "#doc" : "");
+      var viewUrl = "https://drive.google.com/file/d/" + fileId + "/view?usp=sharing" + suffix;
+
+      return ContentService.createTextOutput(JSON.stringify({
+        result: "success",
+        fileId: fileId,
+        fileName: finalName,
+        url: viewUrl,
+        fileType: isPdf ? "pdf" : (isDoc ? "doc" : "image")
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     // 🌟 1. アクセス申請登録 (A:申請日付, B:氏名, C:メールアドレス, D:希望権限, E:付与権限, F:ステータス, G:通知状態)
     if (action === "requestAccess" || action === "sendPasscode" || action === "requestPasscodeEmail") {
       var targetEmail = (data.email || params.email || data.Email || params.Email || "").toString().trim();
@@ -2083,7 +2134,7 @@ function handleRequest(e) {
       return ContentService.createTextOutput(JSON.stringify({result: "success"})).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 4. カルテ記録の保存 (スプレッドシート「トリートメントログ」タブのみ)
+    // 4. カルテ記録の保存・上書き更新 (スプレッドシート「トリートメントログ」タブ)
     var logSheet = ss.getSheetByName("トリートメントログ") || ss.getSheets()[0];
     var rowData = [
       data.date || params.date || "",
@@ -2105,20 +2156,75 @@ function handleRequest(e) {
       data.imageUrl || params.imageUrl || ""
     ];
 
-    try {
-      // 🌟 2行目（ヘッダー直下）へ直接新規行を挿入し、入力規則（Data Validation）エラーを回避
-      logSheet.insertRowBefore(2);
-      var newRange = logSheet.getRange(2, 1, 1, 17);
-      try { newRange.clearDataValidations(); } catch(eValid) {}
-      newRange.setValues([rowData]);
-    } catch(errInsert) {
+    var isEditFlag = (data.isEdit === true || String(data.isEdit) === "true" || String(params.isEdit) === "true");
+    var updatedExistingRow = false;
+
+    if (isEditFlag) {
+      var origDate = String(data.origDate || params.origDate || rowData[0] || "").trim();
+      var origPlayer = String(data.origPlayerName || params.origPlayerName || rowData[1] || "").trim();
+      var origStaff = String(data.origStaffName || params.origStaffName || rowData[3] || "").trim();
+      var origPart = String(data.origPrimaryPart || params.origPrimaryPart || rowData[6] || "").trim();
+      var origSoapS = String(data.origSoapS || params.origSoapS || "").trim();
+
+      var normGasStr = function(v) {
+        if (v instanceof Date) {
+          return Utilities.formatDate(v, "Asia/Tokyo", "yyyy-MM-dd").replace(/[\s\u3000\-\/]+/g, "").toLowerCase();
+        }
+        return String(v || "").replace(/[\s\u3000\-\/]+/g, "").toLowerCase();
+      };
+
+      var targetD = normGasStr(origDate);
+      var targetP = normGasStr(origPlayer);
+      var targetS = normGasStr(origStaff);
+      var targetPt = normGasStr(origPart);
+      var targetSS = normGasStr(origSoapS);
+
+      var lastRowEdit = logSheet.getLastRow();
+      if (lastRowEdit >= 2 && targetD && targetP) {
+        var allVals = logSheet.getRange(2, 1, lastRowEdit - 1, 17).getValues();
+        var bestRowNum = -1;
+        var bestScore = -1;
+
+        for (var rIdx = 0; rIdx < allVals.length; rIdx++) {
+          var rowD = normGasStr(allVals[rIdx][0]);
+          var rowP = normGasStr(allVals[rIdx][1]);
+          if (rowD === targetD && rowP === targetP) {
+            var score = 10;
+            if (targetS && normGasStr(allVals[rIdx][3]) === targetS) score += 3;
+            if (targetPt && normGasStr(allVals[rIdx][6]) === targetPt) score += 3;
+            if (targetSS && normGasStr(allVals[rIdx][11]) === targetSS) score += 5;
+            if (score > bestScore) {
+              bestScore = score;
+              bestRowNum = rIdx + 2;
+            }
+          }
+        }
+
+        if (bestRowNum >= 2) {
+          var editRange = logSheet.getRange(bestRowNum, 1, 1, 17);
+          try { editRange.clearDataValidations(); } catch(eValEdit) {}
+          editRange.setValues([rowData]);
+          updatedExistingRow = true;
+        }
+      }
+    }
+
+    if (!updatedExistingRow) {
       try {
-        var lastRow = logSheet.getLastRow() + 1;
-        var appendRange = logSheet.getRange(lastRow, 1, 1, 17);
-        try { appendRange.clearDataValidations(); } catch(eVal) {}
-        appendRange.setValues([rowData]);
-      } catch(eApp) {
-        logSheet.appendRow(rowData);
+        // 🌟 2行目（ヘッダー直下）へ直接新規行を挿入し、入力規則（Data Validation）エラーを回避
+        logSheet.insertRowBefore(2);
+        var newRange = logSheet.getRange(2, 1, 1, 17);
+        try { newRange.clearDataValidations(); } catch(eValid) {}
+        newRange.setValues([rowData]);
+      } catch(errInsert) {
+        try {
+          var lastRow = logSheet.getLastRow() + 1;
+          var appendRange = logSheet.getRange(lastRow, 1, 1, 17);
+          try { appendRange.clearDataValidations(); } catch(eVal) {}
+          appendRange.setValues([rowData]);
+        } catch(eApp) {
+          logSheet.appendRow(rowData);
+        }
       }
     }
 
@@ -3324,7 +3430,7 @@ function checkAndSendApprovalNotifications(ss) {
             addRef(item, "");
           } else {
             const cleanF = item.split(/[\/\\]/).pop().trim();
-            if (cleanF.match(/\.(jpe?g|png|gif|webp|bmp|heic|pdf)$/i)) {
+            if (cleanF.match(/\.(jpe?g|png|gif|webp|bmp|heic|pdf|docx?)$/i)) {
               addRef("", cleanF);
             }
           }
@@ -3332,14 +3438,14 @@ function checkAndSendApprovalNotifications(ss) {
       }
 
       if (text) {
-        const tagMatches = text.matchAll(/\[(?:画像|添付画像|Image|File):\s*([^\]\r\n]+)\]/gi);
+        const tagMatches = text.matchAll(/\[(?:画像|添付画像|Image|File|資料|PDF):\s*([^\]\r\n]+)\]/gi);
         for (const m of tagMatches) {
           const val = m[1].trim();
           if (val.startsWith('http://') || val.startsWith('https://')) {
             addRef(val, "");
           } else {
             const cleanF = val.split(/[\/\\]/).pop().trim();
-            if (cleanF.match(/\.(jpe?g|png|gif|webp|bmp|heic|pdf)$/i)) {
+            if (cleanF.match(/\.(jpe?g|png|gif|webp|bmp|heic|pdf|docx?)$/i)) {
               addRef("", cleanF);
             }
           }
@@ -3347,7 +3453,7 @@ function checkAndSendApprovalNotifications(ss) {
 
         const urlMatches = text.match(/https?:\/\/[^\s\)\"\'\]]+/gi) || [];
         for (const u of urlMatches) {
-          if (u.match(/\.(jpe?g|png|gif|webp|bmp)/i) || u.includes('drive.google.com') || u.includes('lh3.googleusercontent.com') || u.includes('photos.app.goo.gl')) {
+          if (u.match(/\.(jpe?g|png|gif|webp|bmp|pdf|docx?)/i) || u.includes('drive.google.com') || u.includes('docs.google.com') || u.includes('lh3.googleusercontent.com') || u.includes('photos.app.goo.gl')) {
             addRef(u, "");
           }
         }
@@ -3356,7 +3462,7 @@ function checkAndSendApprovalNotifications(ss) {
         for (const line of lines) {
           const cleanLine = line.trim();
           if (!cleanLine) continue;
-          const fileM = cleanLine.match(/^([a-zA-Z0-9_\-\. ]+\.(?:jpe?g|png|gif|webp|bmp|heic|pdf))$/i);
+          const fileM = cleanLine.match(/^([a-zA-Z0-9_\-\. ]+\.(?:jpe?g|png|gif|webp|bmp|heic|pdf|docx?))$/i);
           if (fileM) {
             addRef("", fileM[1].trim());
           }
@@ -3399,26 +3505,50 @@ function checkAndSendApprovalNotifications(ss) {
 
       // Also search by matching player from players master
       const matchedP = players.find(p => p && ((p.id && (p.id.toLowerCase() === searchNorm || p.id === searchKey)) || (p.name && (p.name.replace(/[\s\u3000]+/g, "").toLowerCase() === searchNorm || p.name === searchKey))));
+      const targetNameKeys = [];
+      const targetIdKey = matchedP && matchedP.id ? matchedP.id.toLowerCase() : (typeof playerObjOrId === 'object' && playerObjOrId && playerObjOrId.id ? String(playerObjOrId.id).toLowerCase() : "");
       if (matchedP) {
         if (matchedP.id) targetKeys.push(matchedP.id.toLowerCase());
-        if (matchedP.name) targetKeys.push(matchedP.name.replace(/[\s\u3000]+/g, "").toLowerCase());
-        if (matchedP.nameEn) targetKeys.push(matchedP.nameEn.replace(/[\s\u3000]+/g, "").toLowerCase());
+        if (matchedP.name) {
+          const n = matchedP.name.replace(/[\s\u3000]+/g, "").toLowerCase();
+          targetKeys.push(n);
+          targetNameKeys.push(n);
+        }
+        if (matchedP.nameEn) {
+          const ne = matchedP.nameEn.replace(/[\s\u3000]+/g, "").toLowerCase();
+          targetKeys.push(ne);
+          targetNameKeys.push(ne);
+        }
+      } else if (optionalName) {
+        targetNameKeys.push(String(optionalName).replace(/[\s\u3000]+/g, "").toLowerCase());
+      } else if (searchNorm && !/^p\d+$/i.test(searchNorm)) {
+        targetNameKeys.push(searchNorm);
       }
+
+      const isRecordForTargetPlayer = (recNameRaw, recIdRaw) => {
+        const rName = (recNameRaw || "").replace(/[\s\u3000]+/g, "").toLowerCase();
+        const rId = (recIdRaw || "").toLowerCase();
+        // 選手名が存在するレコードは必ず選手名一致で厳密判定（ID振り直し・途中行追加時の別選手誤混線を100%防止）
+        if (rName && targetNameKeys.length > 0) {
+          return targetNameKeys.some(nk => nk && (rName === nk || (rName.length >= 2 && nk.length >= 2 && (rName.includes(nk) || nk.includes(rName)))));
+        }
+        // 選手名が空のレコードのみIDでフォールバック判定
+        if (!rName && rId && targetIdKey) {
+          return rId === targetIdKey;
+        }
+        return false;
+      };
 
       // 1. Real medical histories (from 既往歴 sheet, excluding any contaminated treatment logs)
       const matchedHistories = (medicalHistories || []).filter(m => {
         if (!m || m.procedure === 'クラブハウス' || m.doctor === 'Fit' || m.doctor === 'Out' || m.doctor === 'Limited' || m.id === 'MH_001' || m.id === 'MH_002') return false;
-        const mName = (m.playerName || "").replace(/[\s\u3000]+/g, "").toLowerCase();
-        const mId = (m.playerId || "").toLowerCase();
-        return targetKeys.some(k => (mName && (mName === k || mName.includes(k) || k.includes(mName))) || (mId && mId === k));
+        return isRecordForTargetPlayer(m.playerName, m.playerId);
       });
 
       // 2. Daily treatment logs with attached images or image filenames
       const matchedTreatmentImages = (treatments || []).filter(t => {
         if (!t) return false;
-        const tName = (t.playerName || t.name || "").replace(/[\s\u3000]+/g, "").toLowerCase();
-        const tId = (t.playerId || "").toLowerCase();
-        const isThisPlayer = targetKeys.some(k => (tName && (tName === k || tName.includes(k) || k.includes(tName))) || (tId && tId === k));
+        const isThisPlayer = isRecordForTargetPlayer(t.playerName || t.name, t.playerId);
         if (!isThisPlayer) return false;
 
         const imgRefs = extractImageRefs(t.soapO || "", t.imageUrl || t.imageName || "");
@@ -3501,17 +3631,21 @@ function checkAndSendApprovalNotifications(ss) {
       }
 
       // Filter treatments using exact same array used by Treatment Logs
+      // 選手名が存在する記録は必ず選手名一致で厳密照合（選手追加によるID P025等の変動時の他選手カルテ混線を100%防止）
+      const nameOnlyKeywords = cleanKeywords.filter(kw => kw && !kw.includes("選手を選択してください") && !/^p\d+$/i.test(kw));
+      const idOnlyKeywords = cleanKeywords.filter(kw => kw && /^p\d+$/i.test(kw));
       const filtered = treatments.filter(t => {
         if (!t) return false;
         const logPlayerName = (t.playerName || t.name || t.player || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
         const logPlayerId = (t.playerId || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
 
-        return cleanKeywords.some(kw => {
-          if (!kw || kw.includes("選手を選択してください")) return false;
-          if (logPlayerName && (logPlayerName.includes(kw) || kw.includes(logPlayerName))) return true;
-          if (logPlayerId && (logPlayerId.includes(kw) || kw.includes(logPlayerId))) return true;
-          return false;
-        });
+        if (logPlayerName && nameOnlyKeywords.length > 0) {
+          return nameOnlyKeywords.some(kw => logPlayerName === kw || (logPlayerName.length >= 2 && kw.length >= 2 && (logPlayerName.includes(kw) || kw.includes(logPlayerName))));
+        }
+        if (!logPlayerName && logPlayerId && idOnlyKeywords.length > 0) {
+          return idOnlyKeywords.some(kw => logPlayerId === kw);
+        }
+        return false;
       });
 
       // Sort newest date first (same as Treatment Logs)
@@ -3559,7 +3693,7 @@ function checkAndSendApprovalNotifications(ss) {
             </button>` : ''}
         </div>`;
 
-      filtered.forEach((t) => {
+      filtered.forEach((t, pastIdx) => {
         const pObj = players.find(p => p.id === t.playerId) || {};
         const displayName = t.playerName || pObj.name || targetName;
         const pos = t.playerPosition || pObj.position || '';
@@ -3582,8 +3716,9 @@ function checkAndSendApprovalNotifications(ss) {
         const cleanSO = cleanSoapOText(sO);
 
         const rawJsonEncPast = encodeURIComponent(JSON.stringify(t));
-        const pastKey = t.id || ('PAST_KEY_' + t.date);
-        if (window.logMap) window.logMap[pastKey] = t;
+        const pastKey = t.id || ('PAST_KEY_' + pastIdx + '_' + (t.date || ''));
+        if (!window.logMap) window.logMap = {};
+        window.logMap[pastKey] = t;
 
         html += `
           <div class="treatment-log-item" data-key="${pastKey}" data-json="${rawJsonEncPast}" style="border: 1px solid #cbd5e1; background: #ffffff; border-radius: 8px; padding: 0.85rem; margin-bottom: 0.85rem; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
@@ -3613,8 +3748,8 @@ function checkAndSendApprovalNotifications(ss) {
 
             ${imgCount > 0 ? `
               <div style="margin-bottom: 0.6rem;">
-                <button type="button" class="btn-secondary" style="padding: 0.22rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #0284c7; border-color: #7dd3fc; background: #f0f9ff; cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(pastKey)}', '${escapeHtmlStr(displayName)} 患部写真 (${t.date})')">
-                  <i class="fa-solid fa-camera"></i> 患部写真プレビュー${imgCount > 1 ? ` (${imgCount}枚)` : (imgRefs[0].filename && !imgRefs[0].url ? `: ${escapeHtmlStr(imgRefs[0].filename)}` : '')}
+                <button type="button" class="btn-secondary" style="padding: 0.22rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #0284c7; border-color: #7dd3fc; background: #f0f9ff; cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(pastKey)}', '${escapeHtmlStr(displayName)} 添付資料・写真 (${t.date})')">
+                  <i class="fa-solid fa-paperclip"></i> 添付資料・写真${imgCount > 1 ? ` (${imgCount}件)` : (imgRefs[0].filename && !imgRefs[0].url ? `: ${escapeHtmlStr(imgRefs[0].filename)}` : '')}
                 </button>
               </div>` : ''}
 
@@ -4260,10 +4395,17 @@ function checkAndSendApprovalNotifications(ss) {
         newRecord.editingId = editingId || (window.currentEditingRecordObj ? window.currentEditingRecordObj.id : '');
 
         const normStr = (s) => String(s || '').replace(/[\s\u3000\-\/]+/g, '').toLowerCase();
-        const origObj = window.currentEditingRecordObj || {};
+        const origObj = window.currentEditingOriginalSnapshot || window.currentEditingRecordObj || {};
         const origId = origObj.id || editingId;
         const origDate = origObj.date || newRecord.date;
         const origPName = origObj.playerName || origObj.name || newRecord.playerName;
+
+        // 📌 GAS側で元行をピンポイント特定して上書き更新するための元レコードキー情報を送信
+        newRecord.origDate = origDate;
+        newRecord.origPlayerName = origPName;
+        newRecord.origStaffName = origObj.staffName || origObj.sName || newRecord.staffName;
+        newRecord.origPrimaryPart = origObj.primaryInjuredPart || origObj.injuredPart || newRecord.primaryInjuredPart;
+        newRecord.origSoapS = origObj.soapS || "";
 
         let index = treatments.findIndex(t => t && (t.id === origId || String(t.id) === String(origId) || (editingId && (t.id === editingId || String(t.id) === String(editingId)))));
         if (index === -1) {
@@ -4284,6 +4426,7 @@ function checkAndSendApprovalNotifications(ss) {
 
       // Reset global editing object pointer
       window.currentEditingRecordObj = null;
+      window.currentEditingOriginalSnapshot = null;
 
       // Save Local Storage
       safeStorage.setItem('lupus_emr_treatments', JSON.stringify(treatments));
@@ -4306,6 +4449,7 @@ function checkAndSendApprovalNotifications(ss) {
       }
 
       renderTreatmentLogs();
+      try { onFormPlayerSelectChange(); } catch(e) {}
       try { updateDashboardStats(); } catch(e) {}
       resetForm();
       switchView('treatment-logs');
@@ -4479,6 +4623,8 @@ function checkAndSendApprovalNotifications(ss) {
     function resetForm() {
       document.getElementById('karteForm').reset();
       document.getElementById('editingRecordId').value = "";
+      window.currentEditingRecordObj = null;
+      window.currentEditingOriginalSnapshot = null;
       document.getElementById('formCardTitle').innerText = "新規メディカルカルテ記録";
 
       const submitBtn = document.getElementById('karteSubmitBtn');
@@ -4492,6 +4638,8 @@ function checkAndSendApprovalNotifications(ss) {
       if (banner) banner.style.display = "none";
       const cancelBtn = document.getElementById('editCancelBtn');
       if (cancelBtn) cancelBtn.style.display = "none";
+      const uploadStatus = document.getElementById('attachmentUploadStatus');
+      if (uploadStatus) { uploadStatus.style.display = "none"; uploadStatus.innerHTML = ""; }
       const formCard = document.getElementById('mainKarteFormCard');
       if (formCard) formCard.style.borderLeft = "1px solid var(--border-color)";
 
@@ -4740,8 +4888,8 @@ function checkAndSendApprovalNotifications(ss) {
               ${t.treatmentType ? `<span class="tag-badge tag-type"><i class="fa-solid fa-notes-medical"></i> ${t.treatmentType}</span>` : ''}
               ${t.allInjuredPartsDetail ? `<span class="tag-badge tag-part" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">＋追加: ${t.allInjuredPartsDetail}</span>` : ''}
               ${imgCount > 0 ? `
-                <button type="button" class="btn-secondary" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.12); cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(recKey)}', '${escapeHtmlStr(displayName)} 患部写真 (${t.date})')">
-                  <i class="fa-solid fa-camera"></i> 患部写真プレビュー${imgCount > 1 ? ` (${imgCount}枚)` : (imgRefs[0].filename && !imgRefs[0].url ? `: ${escapeHtmlStr(imgRefs[0].filename)}` : '')}
+                <button type="button" class="btn-secondary" style="padding: 0.2rem 0.55rem; font-size: 0.72rem; font-weight: 800; color: #0284c7; border-color: #7dd3fc; background: #f0f9ff; cursor: pointer;" onclick="openImagePreviewModal('${escapeHtmlStr(recKey)}', '${escapeHtmlStr(displayName)} 添付資料・写真 (${t.date})')">
+                  <i class="fa-solid fa-paperclip"></i> 添付資料・写真${imgCount > 1 ? ` (${imgCount}件)` : (imgRefs[0].filename && !imgRefs[0].url ? `: ${escapeHtmlStr(imgRefs[0].filename)}` : '')}
                 </button>` : ''}
             </div>
 
@@ -4943,15 +5091,26 @@ function checkAndSendApprovalNotifications(ss) {
         return;
       }
 
-      // 1. Store global current editing record
+      // 1. Store global current editing record & original snapshot for accurate spreadsheet overwrite
       window.currentEditingRecordObj = record;
+      window.currentEditingOriginalSnapshot = Object.assign({}, record);
+
+      // Helper to normalize any date string (2026/12/4 -> 2026-12-04) for <input type="date">
+      const toInputDateValue = (rawD) => {
+        if (!rawD) return new Date().toISOString().slice(0, 10);
+        const s = String(rawD).trim().replace(/\//g, '-');
+        const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        return s;
+      };
+      const normalizedRecordDate = toInputDateValue(record.date);
 
       // 2. Populate Direct Edit Modal fields (for fallback)
       const editModalRecordId = document.getElementById('editModalRecordId');
       if (editModalRecordId) editModalRecordId.value = record.id || `TR-${Date.now()}`;
 
       const editModalDate = document.getElementById('editModalDate');
-      if (editModalDate) editModalDate.value = record.date || '';
+      if (editModalDate) editModalDate.value = normalizedRecordDate;
 
       const editModalPlayerName = document.getElementById('editModalPlayerName');
       if (editModalPlayerName) editModalPlayerName.value = record.playerName || record.name || '';
@@ -4971,8 +5130,9 @@ function checkAndSendApprovalNotifications(ss) {
       const editModalLaterality = document.getElementById('editModalLaterality');
       if (editModalLaterality) {
         const rawModalLat = record.primaryLaterality || record.laterality || '';
-        editModalLaterality.value = normalizeLateralityValue(rawModalLat);
-        if (!editModalLaterality.value && rawModalLat) {
+        const normModalLat = normalizeLateralityValue(rawModalLat);
+        editModalLaterality.value = normModalLat || rawModalLat;
+        if (!editModalLaterality.value && rawModalLat && editModalLaterality.options) {
           const mOpt = Array.from(editModalLaterality.options).find(o => o.text.includes(rawModalLat) || o.value.includes(rawModalLat));
           if (mOpt) editModalLaterality.value = mOpt.value;
         }
@@ -5059,8 +5219,9 @@ function checkAndSendApprovalNotifications(ss) {
       const formCard = document.getElementById('mainKarteFormCard');
       if (formCard) formCard.style.borderLeft = "5px solid #3b82f6";
 
-      if (record.date) {
-        document.getElementById('formDate').value = record.date;
+      const formDateEl = document.getElementById('formDate');
+      if (formDateEl) {
+        formDateEl.value = normalizedRecordDate;
       }
 
       const pSel = document.getElementById('formPlayer');
@@ -5112,12 +5273,23 @@ function checkAndSendApprovalNotifications(ss) {
         }
       }
 
-      document.getElementById('formLocation').value = record.location || "クラブハウス";
+      const locSel = document.getElementById('formLocation');
+      if (locSel) {
+        const targetLoc = (record.location || 'クラブハウス').trim();
+        locSel.value = targetLoc;
+        if (!locSel.value && targetLoc) {
+          const tempLocOpt = document.createElement('option');
+          tempLocOpt.value = targetLoc;
+          tempLocOpt.textContent = targetLoc;
+          locSel.appendChild(tempLocOpt);
+          locSel.value = targetLoc;
+        }
+      }
       const rawLat = record.primaryLaterality || record.laterality || "";
       const formLatEl = document.getElementById('formLaterality');
       if (formLatEl) {
         formLatEl.value = normalizeLateralityValue(rawLat);
-        if (!formLatEl.value && rawLat) {
+        if (!formLatEl.value && rawLat && formLatEl.options) {
           const mOpt = Array.from(formLatEl.options).find(o => o.text.includes(rawLat) || o.value.includes(rawLat));
           if (mOpt) formLatEl.value = mOpt.value;
         }
@@ -5442,16 +5614,37 @@ function checkAndSendApprovalNotifications(ss) {
         }
 
         if (iframeElem) { iframeElem.style.display = 'none'; iframeElem.src = ''; }
+        const switchDocBtn = document.getElementById('imagePreviewSwitchDocBtn');
+        if (switchDocBtn) switchDocBtn.style.display = 'none';
 
         const driveMatch = rawUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/id=([a-zA-Z0-9_-]+)/);
         const driveId = driveMatch ? driveMatch[1] : null;
+        const isGoogleDocUrl = rawUrl.includes('docs.google.com/document');
+        const isDocOrPdf = /(#pdf|#doc|\.(?:pdf|docx?)(?:$|[?#]))/i.test(rawUrl) || /\.(?:pdf|docx?)$/i.test(filename || '') || isGoogleDocUrl;
 
-        if (imgElem) {
+        if (isDocOrPdf && driveId) {
+          // PDF・Word・Googleドキュメントは最初から全ページスクロール可能なGoogleドライブ公式ビューア(iframe)で直接表示
+          if (imgElem) { imgElem.style.display = 'none'; imgElem.src = ''; }
+          if (iframeElem) {
+            iframeElem.style.display = 'block';
+            iframeElem.src = isGoogleDocUrl
+              ? `https://docs.google.com/document/d/${driveId}/preview`
+              : `https://drive.google.com/file/d/${driveId}/preview`;
+          }
+        } else if (isDocOrPdf && !driveId) {
+          if (imgElem) { imgElem.style.display = 'none'; imgElem.src = ''; }
+          if (iframeElem) {
+            iframeElem.style.display = 'block';
+            iframeElem.src = rawUrl;
+          }
+        } else if (imgElem) {
           imgElem.style.display = 'block';
           let displayUrl = rawUrl;
           if (driveId) {
             // Direct photo embed: lh3.googleusercontent.com is fast, reliable, and displays photo only without Google Drive chrome!
             displayUrl = `https://lh3.googleusercontent.com/d/${driveId}`;
+            // 手動で貼ったPDFリンクでもワンクリックで全ページPDFビューアへ切替可能にする
+            if (switchDocBtn) switchDocBtn.style.display = 'inline-flex';
           }
           imgElem.src = displayUrl;
           imgElem.onerror = function() {
@@ -5459,6 +5652,7 @@ function checkAndSendApprovalNotifications(ss) {
             if (driveId) {
               console.log("Direct hotlink blocked, switching to Google Drive preview iframe");
               imgElem.style.display = 'none';
+              if (switchDocBtn) switchDocBtn.style.display = 'none';
               if (iframeElem) {
                 iframeElem.style.display = 'block';
                 iframeElem.src = `https://drive.google.com/file/d/${driveId}/preview`;
@@ -5471,7 +5665,10 @@ function checkAndSendApprovalNotifications(ss) {
 
         if (extLink) {
           extLink.style.display = 'inline-block';
-          if (driveId) {
+          if (isGoogleDocUrl && driveId) {
+            extLink.href = `https://docs.google.com/document/d/${driveId}/view`;
+            extLink.innerHTML = `<i class="fa-solid fa-file-word"></i> Googleドキュメントで開く ${total > 1 ? `(${currentPreviewIndex + 1}/${total})` : ''}`;
+          } else if (driveId) {
             extLink.href = `https://drive.google.com/file/d/${driveId}/view`;
             extLink.innerHTML = `<i class="fa-brands fa-google-drive"></i> Googleドライブで開く ${total > 1 ? `(${currentPreviewIndex + 1}/${total})` : ''}`;
           } else {
@@ -5548,32 +5745,168 @@ function checkAndSendApprovalNotifications(ss) {
       }
     }
 
+    function switchCurrentPreviewToDocView() {
+      if (!currentPreviewImages || currentPreviewImages.length === 0) return;
+      const item = currentPreviewImages[currentPreviewIndex] || {};
+      const rawUrl = (item.url || '').trim();
+      const driveMatch = rawUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/id=([a-zA-Z0-9_-]+)/);
+      if (!driveMatch) return;
+      const driveId = driveMatch[1];
+      const imgElem = document.getElementById('imagePreviewImg');
+      const iframeElem = document.getElementById('imagePreviewIframe');
+      const switchDocBtn = document.getElementById('imagePreviewSwitchDocBtn');
+      if (imgElem) { imgElem.style.display = 'none'; imgElem.src = ''; }
+      if (switchDocBtn) switchDocBtn.style.display = 'none';
+      if (iframeElem) {
+        iframeElem.style.display = 'block';
+        iframeElem.src = `https://drive.google.com/file/d/${driveId}/preview`;
+      }
+    }
+
+    function readFileAsBase64ForDrive(file) {
+      return new Promise((resolve, reject) => {
+        // 画像は長辺1800px以下へ自動軽量化（アップロード高速化 ＆ ドライブ容量節約）、PDF・Wordは原本のまま送信
+        if (file.type && file.type.startsWith('image/') && !file.type.includes('gif')) {
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            const img = new Image();
+            img.onload = function() {
+              const MAX_SIDE = 1800;
+              let w = img.width;
+              let h = img.height;
+              if (w > MAX_SIDE || h > MAX_SIDE) {
+                if (w >= h) { h = Math.round(h * MAX_SIDE / w); w = MAX_SIDE; }
+                else { w = Math.round(w * MAX_SIDE / h); h = MAX_SIDE; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+              resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg', fileName: file.name.replace(/\.[^.]+$/, '.jpg') });
+            };
+            img.onerror = function() {
+              const raw = String(ev.target.result || '');
+              resolve({ base64: raw.split(',')[1] || '', mimeType: file.type || 'image/jpeg', fileName: file.name });
+            };
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        } else {
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            const raw = String(ev.target.result || '');
+            resolve({
+              base64: raw.split(',')[1] || '',
+              mimeType: file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream'),
+              fileName: file.name
+            });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    async function uploadFilesToGoogleDrive(files) {
+      if (!files || files.length === 0) return;
+      const inputElem = document.getElementById('formSoapOImageUrl');
+      const statusElem = document.getElementById('attachmentUploadStatus');
+      if (!inputElem) return;
+
+      const gasUrl = getGasUrl();
+      const playerSel = document.getElementById('formPlayer');
+      const selectedOpt = (playerSel && playerSel.selectedIndex >= 0) ? playerSel.options[playerSel.selectedIndex] : null;
+      const playerName = selectedOpt ? (selectedOpt.getAttribute('data-name') || selectedOpt.textContent || '').trim() : '';
+      const dateInput = document.getElementById('formDate');
+      const dateVal = dateInput && dateInput.value ? dateInput.value : new Date().toISOString().slice(0, 10);
+
+      const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15MB上限
+      const uploadedUrls = [];
+      const failedNames = [];
+
+      const setStatus = (msg, isErr) => {
+        if (!statusElem) return;
+        statusElem.style.display = 'block';
+        statusElem.style.color = isErr ? '#b91c1c' : '#0284c7';
+        statusElem.style.background = isErr ? '#fef2f2' : '#e0f2fe';
+        statusElem.style.borderColor = isErr ? '#fecaca' : '#7dd3fc';
+        statusElem.innerHTML = msg;
+      };
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file.size > MAX_FILE_BYTES) {
+          failedNames.push(`${file.name} (15MB超過)`);
+          continue;
+        }
+        setStatus(`<i class="fa-solid fa-spinner fa-spin"></i> Googleドライブへアップロード中 (${i + 1}/${files.length}): ${escapeHtmlStr(file.name)} ...`, false);
+
+        try {
+          const prepared = await readFileAsBase64ForDrive(file);
+          const resp = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'uploadFile',
+              fileName: prepared.fileName,
+              mimeType: prepared.mimeType,
+              base64Data: prepared.base64,
+              playerName: playerName,
+              date: dateVal
+            }),
+            redirect: 'follow'
+          });
+          const text = await resp.text();
+          let json = null;
+          try { json = JSON.parse(text); } catch(e) {}
+
+          if (json && json.result === 'success' && json.url) {
+            uploadedUrls.push(json.url);
+          } else {
+            failedNames.push(file.name);
+            console.warn('[Drive Upload Notice]', text);
+          }
+        } catch (err) {
+          failedNames.push(file.name);
+          console.warn('[Drive Upload Error]', err);
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        const currentVal = inputElem.value.trim();
+        const existingLines = currentVal ? currentVal.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean) : [];
+        uploadedUrls.forEach(u => {
+          if (!existingLines.includes(u)) existingLines.push(u);
+        });
+        inputElem.value = existingLines.join('\n');
+      }
+
+      if (failedNames.length === 0) {
+        setStatus(`<i class="fa-solid fa-circle-check" style="color:#059669;"></i> ✅ ${uploadedUrls.length}件をGoogleドライブへ保存し、リンクを自動入力しました！（このまま「カルテ記録を保存」を押してください）`, false);
+        showToastNotification(`✅ ${uploadedUrls.length}件のファイルをGoogleドライブへ自動保存しました！`);
+      } else {
+        setStatus(`⚠️ 自動アップロード未完了 (${failedNames.join(', ')})。<br>初回のみ、左下の「シート自動書き込み設定」から最新のGASコードをApps Scriptへ貼り付けて「新しいデプロイ」を行ってください。`, true);
+      }
+    }
+
+    function handleAttachmentDrop(event) {
+      event.preventDefault();
+      const zone = document.getElementById('attachmentDropZone');
+      if (zone) { zone.style.borderColor = '#bbf7d0'; zone.style.background = '#f0fdf4'; }
+      const files = event.dataTransfer && event.dataTransfer.files ? Array.from(event.dataTransfer.files) : [];
+      if (files.length > 0) {
+        uploadFilesToGoogleDrive(files);
+      }
+    }
+
     function handleMultipleLocalFilesSelect(fileInput) {
       if (!fileInput || !fileInput.files || fileInput.files.length === 0) return;
       const files = Array.from(fileInput.files);
-      const inputElem = document.getElementById('formSoapOImageUrl');
-      if (!inputElem) return;
-
-      const currentVal = inputElem.value.trim();
-      const existingLines = currentVal ? currentVal.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean) : [];
-
-      files.forEach(file => {
-        if (!existingLines.includes(file.name)) {
-          existingLines.push(file.name);
-        }
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          try {
-            safeStorage.setItem('lupus_img_' + file.name, e.target.result);
-          } catch(err) {
-            console.warn("Storage quota exceeded for", file.name, err);
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-
-      inputElem.value = existingLines.join('\n');
-      showToastNotification(`✅ ${files.length}枚の画像を選択しました！`);
+      fileInput.value = '';
+      uploadFilesToGoogleDrive(files);
     }
 
     function saveQuickImageUrl(targetFilename) {
@@ -5681,6 +6014,8 @@ function checkAndSendApprovalNotifications(ss) {
     window.navigateImagePreview = navigateImagePreview;
     window.showPreviewImageAtIndex = showPreviewImageAtIndex;
     window.handleMultipleLocalFilesSelect = handleMultipleLocalFilesSelect;
+    window.handleAttachmentDrop = handleAttachmentDrop;
+    window.switchCurrentPreviewToDocView = switchCurrentPreviewToDocView;
     window.saveQuickImageUrl = saveQuickImageUrl;
     window.loadLocalImageDirectly = loadLocalImageDirectly;
     window.closeImagePreviewModal = closeImagePreviewModal;
@@ -5744,18 +6079,25 @@ function checkAndSendApprovalNotifications(ss) {
         metaElem.textContent = `ID: ${pId || '—'} / ポジション: ${pPos || '—'} (${pCat || '—'}) / 生年月日: ${pDob}`;
       }
 
-      // Filter medical histories
-      const targetKeys = [pName, pId, searchKey].filter(Boolean).map(s => s.replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase());
+      // Filter medical histories（選手名優先照合：途中行への選手追加でID番号が変動しても他選手と混線しない）
+      const pNameEn = p ? (p.nameEn || "") : "";
+      const targetNameKeysModal = [pName, pNameEn].filter(Boolean).map(s => s.replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase());
+      const targetIdKeyModal = (pId || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
+      const matchesModalPlayer = (recNameRaw, recIdRaw) => {
+        const rName = (recNameRaw || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
+        const rId = (recIdRaw || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
+        if (rName && targetNameKeysModal.length > 0) {
+          return targetNameKeysModal.some(k => k && (rName === k || (rName.length >= 2 && k.length >= 2 && (rName.includes(k) || k.includes(rName)))));
+        }
+        if (!rName && rId && targetIdKeyModal) {
+          return rId === targetIdKeyModal;
+        }
+        return false;
+      };
+
       const playerHistories = (medicalHistories || []).filter(m => {
         if (!m) return false;
-        const mName = (m.playerName || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
-        const mId = (m.playerId || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
-        return targetKeys.some(k => {
-          if (!k) return false;
-          if (mName && (mName === k || mName.includes(k) || k.includes(mName))) return true;
-          if (mId && (mId === k || mId.includes(k) || k.includes(mId))) return true;
-          return false;
-        });
+        return matchesModalPlayer(m.playerName, m.playerId);
       });
 
       // Check for Google Drive folder link
@@ -5785,9 +6127,7 @@ function checkAndSendApprovalNotifications(ss) {
       // Filter daily treatment logs for attached images/SOAP O
       const playerTreatmentsWithImages = (treatments || []).filter(t => {
         if (!t) return false;
-        const tName = (t.playerName || t.name || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
-        const tId = (t.playerId || "").replace(/[\s\u3000\-\_\.\[\]\(\)]+/g, "").toLowerCase();
-        const isPlayer = targetKeys.some(k => (tName && (tName.includes(k) || k.includes(tName))) || (tId && (tId.includes(k) || k.includes(tId))));
+        const isPlayer = matchesModalPlayer(t.playerName || t.name, t.playerId);
         if (!isPlayer) return false;
         
         if (t.imageUrl && t.imageUrl.trim()) return true;
@@ -6048,10 +6388,47 @@ function checkAndSendApprovalNotifications(ss) {
           players = sortPlayersList(parsedPlayers);
           safeStorage.setItem('lupus_emr_players', JSON.stringify(players));
 
+          // 📌 選手追加・並び替え等で選手ID(P025等)が変動した場合でも、全治療記録・既往歴のplayerIdを最新選手名で自動再紐づけして混線を100%防止
+          const normPlayerKey = (s) => String(s || "").replace(/[\s\u3000]+/g, "").toLowerCase();
+          const findLatestPlayerByName = (nameStr) => {
+            const k = normPlayerKey(nameStr);
+            if (!k) return null;
+            return players.find(p =>
+              (p.name && normPlayerKey(p.name) === k) ||
+              (p.nameEn && normPlayerKey(p.nameEn) === k) ||
+              (p.name && p.name.length >= 2 && k.length >= 2 && (normPlayerKey(p.name).includes(k) || k.includes(normPlayerKey(p.name))))
+            ) || null;
+          };
+
+          if (Array.isArray(treatments) && treatments.length > 0) {
+            treatments.forEach(t => {
+              if (!t) return;
+              const recName = t.playerName || t.name || "";
+              if (recName) {
+                const matched = findLatestPlayerByName(recName);
+                t.playerId = matched ? matched.id : "";
+                if (matched && matched.nameEn) t.playerNameEn = matched.nameEn;
+              }
+            });
+            try { safeStorage.setItem('lupus_emr_treatments', JSON.stringify(treatments)); } catch(e) {}
+          }
+
+          if (Array.isArray(medicalHistories) && medicalHistories.length > 0) {
+            medicalHistories.forEach(m => {
+              if (!m) return;
+              if (m.playerName) {
+                const matched = findLatestPlayerByName(m.playerName);
+                m.playerId = matched ? matched.id : "";
+              }
+            });
+            try { safeStorage.setItem('lupus_emr_medical_history', JSON.stringify(medicalHistories)); } catch(e) {}
+          }
+
           updateUIMasterCounts();
           populateFormSelects();
           renderPlayersRoster();
           renderTreatmentLogs();
+          onFormPlayerSelectChange();
           updateDashboardStats();
         }
       }
@@ -6500,8 +6877,17 @@ function checkAndSendApprovalNotifications(ss) {
           statusClass = "status-limit";
         }
 
-        // Count player's treatments
-        const count = treatments.filter(t => t.playerId === p.id || t.playerName === p.name).length;
+        // Count player's treatments（選手名がある記録は選手名一致で厳密カウントし、ID番号変動時の誤集計を100%防止）
+        const pNormCard = (p.name || "").replace(/[\s\u3000]+/g, "").toLowerCase();
+        const pEnNormCard = (p.nameEn || "").replace(/[\s\u3000]+/g, "").toLowerCase();
+        const count = treatments.filter(t => {
+          if (!t) return false;
+          const tNorm = (t.playerName || t.name || "").replace(/[\s\u3000]+/g, "").toLowerCase();
+          if (tNorm) {
+            return (pNormCard && tNorm === pNormCard) || (pEnNormCard && tNorm === pEnNormCard);
+          }
+          return t.playerId === p.id;
+        }).length;
         const pStats = getPlayerMedicalHistoryAndImageStats(p.id, p.name);
 
         const catColor = (p.category === 'BK') ? '#2563eb' : 'var(--brand-red)';
