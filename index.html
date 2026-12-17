@@ -1984,6 +1984,9 @@ function handleRequest(e) {
     }
     
     var params = (e && e.parameter) ? e.parameter : {};
+    if ((!data || Object.keys(data).length === 0) && params.payload) {
+      try { data = JSON.parse(params.payload); } catch(errPayload) {}
+    }
     var action = data.action || params.action || "";
     var name = data.name || params.name || "";
     var id = data.id || params.id || "";
@@ -2165,6 +2168,8 @@ function handleRequest(e) {
       var origStaff = String(data.origStaffName || params.origStaffName || rowData[3] || "").trim();
       var origPart = String(data.origPrimaryPart || params.origPrimaryPart || rowData[6] || "").trim();
       var origSoapS = String(data.origSoapS || params.origSoapS || "").trim();
+      var origSoapO = String(data.origSoapO || params.origSoapO || "").trim();
+      var origMemo = String(data.origMemo || params.origMemo || "").trim();
 
       var normGasStr = function(v) {
         if (v instanceof Date) {
@@ -2178,6 +2183,8 @@ function handleRequest(e) {
       var targetS = normGasStr(origStaff);
       var targetPt = normGasStr(origPart);
       var targetSS = normGasStr(origSoapS);
+      var targetSO = normGasStr(origSoapO);
+      var targetM = normGasStr(origMemo);
 
       var lastRowEdit = logSheet.getLastRow();
       if (lastRowEdit >= 2 && targetD && targetP) {
@@ -2193,6 +2200,8 @@ function handleRequest(e) {
             if (targetS && normGasStr(allVals[rIdx][3]) === targetS) score += 3;
             if (targetPt && normGasStr(allVals[rIdx][6]) === targetPt) score += 3;
             if (targetSS && normGasStr(allVals[rIdx][11]) === targetSS) score += 5;
+            if (targetSO && normGasStr(allVals[rIdx][12]) === targetSO) score += 4;
+            if (targetM && normGasStr(allVals[rIdx][15]) === targetM) score += 4;
             if (score > bestScore) {
               bestScore = score;
               bestRowNum = rIdx + 2;
@@ -2827,7 +2836,7 @@ function checkAndSendApprovalNotifications(ss) {
         'CAT', 'HFT', 'Apprehension Test', 'Hawkins Test', 'Full Can Test', 'Empty Can Test', 'Speed Test', 'Yergason Test', 'Neer Test', 'Crank Test'
       ],
       'Knee': [
-        'McMurray Test', '内反ストレステスト', '外反ストレステスト', 'Lachman Test', 'Sagging Sign', 'Patella Apprehension', '膝蓋跳動', 'Hoffa sign'
+        'McMurray Test', '内反ストレステスト', '外反ストレステスト', 'Lachman Test', 'Knock the PCL', 'Sagging Sign', 'Patella Apprehension', '膝蓋跳動', 'Hoffa sign'
       ],
       'Ankle': [
         'Ankle Anterior Drawer', 'Talar Tilt Test', 'Thompson Test', 'Squeeze Test', '足関節ROM制限'
@@ -3956,43 +3965,43 @@ function checkAndSendApprovalNotifications(ss) {
         if (viewTitleElem) viewTitleElem.textContent = V_MAP[viewId].title;
       }
 
-      // Update Top Header Titles
+      // Update Top Header Titles (null-safe guard so switchView never throws)
       const pageTitle = document.getElementById('pageTitle');
       const pageSubTitle = document.getElementById('pageSubTitle');
 
       switch(viewId) {
         case 'home-portal':
-          pageTitle.innerText = "チームホーム・ポータル";
-          pageSubTitle.innerText = "東芝ブレイブルーパス東京 メディカルカルテ管理ポータル・権限設定";
+          if (pageTitle) pageTitle.innerText = "チームホーム・ポータル";
+          if (pageSubTitle) pageSubTitle.innerText = "東芝ブレイブルーパス東京 メディカルカルテ管理ポータル・権限設定";
           updateRoleDisplayUI();
           break;
         case 'treatment-logs':
-          pageTitle.innerText = "治療記録（トリートメントログ）";
-          pageSubTitle.innerText = "スプレッドシート連動・全カルテ履歴の検索・詳細閲覧";
+          if (pageTitle) pageTitle.innerText = "治療記録（トリートメントログ）";
+          if (pageSubTitle) pageSubTitle.innerText = "スプレッドシート連動・全カルテ履歴の検索・詳細閲覧";
           renderTreatmentLogs();
           break;
         case 'new-record':
-          pageTitle.innerText = "新規メディカルカルテ記録・編集";
-          pageSubTitle.innerText = "選手・担当スタッフ・施術場所を入力して保存";
+          if (pageTitle) pageTitle.innerText = "新規メディカルカルテ記録・編集";
+          if (pageSubTitle) pageSubTitle.innerText = "選手・担当スタッフ・施術場所を入力して保存";
           onFormPlayerSelectChange();
           break;
         case 'players-master':
-          pageTitle.innerText = "選手一覧";
-          pageSubTitle.innerText = "東芝ブレイブルーパス東京 登録選手コンディションステータス";
+          if (pageTitle) pageTitle.innerText = "選手一覧";
+          if (pageSubTitle) pageSubTitle.innerText = "東芝ブレイブルーパス東京 登録選手コンディションステータス";
           renderPlayersRoster();
           break;
         case 'add-player':
-          pageTitle.innerText = "新規選手マスター追加登録";
-          pageSubTitle.innerText = "選手名・英字名・ポジション・生年月日を入力してスプレッドシート＆アプリへ登録";
+          if (pageTitle) pageTitle.innerText = "新規選手マスター追加登録";
+          if (pageSubTitle) pageSubTitle.innerText = "選手名・英字名・ポジション・生年月日を入力してスプレッドシート＆アプリへ登録";
           break;
         case 'staff-master':
-          pageTitle.innerText = "スタッフ一覧";
-          pageSubTitle.innerText = "メディカル＆コンディショニングスタッフ体制";
+          if (pageTitle) pageTitle.innerText = "スタッフ一覧";
+          if (pageSubTitle) pageSubTitle.innerText = "メディカル＆コンディショニングスタッフ体制";
           renderStaffMaster();
           break;
         case 'dashboard':
-          pageTitle.innerText = "コンディション統計・分析";
-          pageSubTitle.innerText = "チーム状態・施術場所別・部位別サマリー";
+          if (pageTitle) pageTitle.innerText = "コンディション統計・分析";
+          if (pageSubTitle) pageSubTitle.innerText = "チーム状態・施術場所別・部位別サマリー";
           updateDashboardStats();
           break;
       }
@@ -4406,6 +4415,8 @@ function checkAndSendApprovalNotifications(ss) {
         newRecord.origStaffName = origObj.staffName || origObj.sName || newRecord.staffName;
         newRecord.origPrimaryPart = origObj.primaryInjuredPart || origObj.injuredPart || newRecord.primaryInjuredPart;
         newRecord.origSoapS = origObj.soapS || "";
+        newRecord.origSoapO = origObj.soapO || "";
+        newRecord.origMemo = origObj.conditioningMemo || origObj.memo || "";
 
         let index = treatments.findIndex(t => t && (t.id === origId || String(t.id) === String(origId) || (editingId && (t.id === editingId || String(t.id) === String(editingId)))));
         if (index === -1) {
@@ -5163,7 +5174,7 @@ function checkAndSendApprovalNotifications(ss) {
 
       // 3. IMMEDIATELY Switch View Panel to Main Form Tab (new-record)
       try { populateFormSelects(); } catch(e) {}
-      switchView('new-record');
+      try { switchView('new-record'); } catch(e) { console.warn('[editCardFromElem switchView notice]', e); }
 
       // Ensure modal backdrop is closed so main form tab is completely visible & accessible
       const editModal = document.getElementById('editKarteModal');
